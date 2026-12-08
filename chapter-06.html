@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>IC 7400 Lab Essentials | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+.dip{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:5px}.pin-row{display:grid;gap:4px}.pin{font:700 .75rem ui-monospace,monospace;padding:6px 1px;width:100%}.pin[data-current=true]{border-color:var(--teal);color:var(--teal)}.pin[data-wired=true]{background:#d9f7ed}.package{display:grid;place-content:center;border-radius:8px;background:var(--navy);color:white;position:relative;font:700 .9rem ui-monospace,monospace}.package::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:18px;height:10px;border-radius:0 0 10px 10px;background:#b8c7d9}
+.chart-box{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:168px}.mini-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mini-fields label{font-size:.84rem}.spaced{margin-top:12px}.panel select:disabled{opacity:.7}.panel .control:disabled{opacity:.55;cursor:default}.note-links{display:flex;gap:9px;flex-wrap:wrap}output[hidden]{display:none}
+@media(max-width:390px){.mini-fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell">
+  <div class="brand">LABDigital / สัปดาห์ที่ 6</div>
+  <div class="hero-grid"><div><h1>IC 7400 Lab Essentials</h1><p>ปฏิบัติการดิจิทัลลอจิกเกต อ่านผังขา วัดเวลาหน่วงจำลอง และสร้างวงจรด้วย NAND</p></div>
+  <div class="hero-note" aria-hidden="true"><code>7400 · Quad NAND</code><code>CH1 → NOT × 6 → CH2</code><code>F = AB + CD</code></div></div>
+</div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#bench">บอร์ดทดลอง</a><a href="#timing">รูปคลื่นและเวลาหน่วง</a><a href="#nand">วงจร NAND</a><a href="#quiz">แบบทดสอบ</a></nav>
+<section class="lab" id="bench" aria-labelledby="bench-title">
+  <h2 id="bench-title"><span class="section-num">01</span>บอร์ดทดลองและผังขา DIP-14</h2>
+  <p class="intro">เลือกเบอร์ไอซี กดขาเพื่ออ่านหน้าที่ แล้วจำลองการต่อ VCC และ GND ขณะปิดไฟ ก่อนเปิดไฟและสลับอินพุต</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="ic">เบอร์ไอซี</label><select id="ic"></select></div>
+      <div class="dip" aria-label="ผังขา DIP-14 มองจากด้านบน รอยบากหันขึ้น">
+        <div id="left-pins" class="pin-row"></div><div id="package" class="package"></div><div id="right-pins" class="pin-row"></div>
+      </div>
+      <div class="inline"><button id="wire-vcc" class="control" type="button" aria-pressed="false">เชื่อมขาที่เลือกกับ VCC</button><button id="wire-gnd" class="control" type="button" aria-pressed="false">เชื่อมขาที่เลือกกับ GND</button><button id="power" class="control" type="button" aria-pressed="false">เปิดไฟจำลอง</button></div>
+      <output id="bench-status" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack">
+      <div class="field"><label for="channel">เกตที่ทดสอบภายในชิป</label><select id="channel"></select></div>
+      <div class="inline" id="input-switches" aria-label="อินพุตแบบสวิตช์"></div>
+      <output id="led" class="readout" aria-live="polite"></output>
+      <div class="table-wrap"><table aria-label="ตารางความจริงของเกต"><thead id="truth-head"></thead><tbody id="truth-body"></tbody></table></div>
+      <p class="hint">ตารางแสดงค่าที่คาดตามทฤษฎี ช่องที่ไฮไลต์คือชุดอินพุตปัจจุบัน</p>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="timing" aria-labelledby="timing-title">
+  <h2 id="timing-title"><span class="section-num">02</span>รูปคลื่นและ Propagation Delay</h2>
+  <div class="grid">
+    <div class="panel stack">
+      <h3>สัญญาณจากตัวนับฐานสอง</h3>
+      <p class="hint">ใช้เบอร์ไอซีที่เลือกด้านบน โดยสมมติว่าจ่ายไฟแล้ว A คือบิตสูงของคู่ และ B คือบิตต่ำ</p>
+      <div class="inline"><button id="step" type="button" class="control">เลื่อนไปชุดถัดไป</button><button id="run" type="button" class="control" aria-pressed="false">เดินตัวนับ</button></div>
+      <div class="chart-box"><canvas id="counter-chart" role="img" aria-label="รูปคลื่นตัวนับและเอาต์พุตเกต"></canvas></div>
+      <output id="counter-info" class="readout" aria-live="off"></output>
+    </div>
+    <div class="panel stack">
+      <h3>7404 ต่ออนุกรม</h3>
+      <p class="hint">CH1 วัดที่อินพุตแรก และ CH2 วัดที่เอาต์พุตสุดท้าย ค่า ns ด้านล่างเป็นพารามิเตอร์สมมติของแบบจำลอง</p>
+      <div class="mini-fields">
+        <div class="field"><label for="stages">จำนวนอินเวอร์เตอร์</label><select id="stages"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option></select></div>
+        <div class="field"><label for="rise">tPLH ต่อเกต (ns)</label><input id="rise" type="number" min="1" max="50" value="8"></div>
+        <div class="field"><label for="fall">tPHL ต่อเกต (ns)</label><input id="fall" type="number" min="1" max="50" value="12"></div>
+      </div>
+      <div class="chart-box"><canvas id="delay-chart" role="img" aria-label="รูปคลื่นจำลอง CH1 และ CH2 ของอินเวอร์เตอร์ต่ออนุกรม"></canvas></div>
+      <output id="delay-info" class="readout" aria-live="polite"></output>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="nand" aria-labelledby="nand-title">
+  <h2 id="nand-title"><span class="section-num">03</span>วงจรที่สร้างด้วย NAND อย่างเดียว</h2>
+  <p class="intro">สลับอินพุต ดูผลของเกตแต่ละตัวตามลำดับ และตรวจเทียบวงจรกับฟังก์ชันเป้าหมายทุกชุดอินพุต</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="circuit">ฟังก์ชันเป้าหมาย</label><select id="circuit"><option>NOT</option><option>AND</option><option>OR</option><option>NOR</option><option>XOR</option><option value="system" selected>F = AB + CD</option></select></div>
+      <div class="inline" id="circuit-inputs" aria-label="อินพุตวงจร NAND"></div>
+      <ol id="connections"></ol>
+      <output id="circuit-result" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack"><div class="table-wrap"><table aria-label="ตรวจเทียบวงจร NAND กับฟังก์ชันเป้าหมาย"><thead id="circuit-head"></thead><tbody id="circuit-body"></tbody></table></div></div>
+  </div>
+</section>
+
+<form id="quiz">
+  <section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายปฏิบัติการ</h2><div id="questions" class="grid"></div></section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section>
+</form>
+<footer>
+  <p>อ้างอิงสไลด์บทที่ 6 และเอกสารข้อมูล Texas Instruments สำหรับตรวจผังขาและนิยามเวลาหน่วง</p>
+  <div class="note-links"><a href="https://www.ti.com/lit/ds/symlink/sn7400.pdf">7400</a><a href="https://www.ti.com/lit/ds/symlink/sn7402.pdf">7402</a><a href="https://www.ti.com/lit/ds/symlink/sn7404.pdf">7404</a><a href="https://www.ti.com/lit/ds/symlink/sn74ls08.pdf">7408</a><a href="https://www.ti.com/lit/ds/symlink/sn74ls32.pdf">7432</a><a href="https://www.ti.com/lit/ds/symlink/sn74ls86a.pdf">7486</a></div>
+</footer>
+</main>
+<script>
+'use strict';
+const byId = id=>document.getElementById(id);
+const make = (tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const option = (value,label)=>Object.assign(make('option',label),{value});
+const nand = (a,b)=>1 - (a & b);
+const standard = [[1,2,3],[4,5,6],[9,10,8],[12,13,11]];
+const chips = {
+  '7400':{name:'NAND',pins:standard,logic:nand},
+  '7402':{name:'NOR',pins:[[2,3,1],[5,6,4],[8,9,10],[11,12,13]],logic:(a,b)=>1 - (a | b)},
+  '7404':{name:'NOT',pins:[[1,2],[3,4],[5,6],[9,8],[11,10],[13,12]],logic:a=>1 - a},
+  '7408':{name:'AND',pins:standard,logic:(a,b)=>a & b},
+  '7432':{name:'OR',pins:standard,logic:(a,b)=>a | b},
+  '7486':{name:'XOR',pins:standard,logic:(a,b)=>a ^ b},
+};
+const bitRows = count=>Array.from({length:2 ** count},(_,i)=>Array.from({length:count},(_,j)=>(i >> (count - 1 - j)) & 1));
+const sequence = bitRows(2);
+const staticPins = {7:'GND',14:'VCC'};
+let pin = null;
+let wires = {VCC:false,GND:false};
+let powered = false;
+const switches = [0,0];
+let counter = 0;
+let timer = null;
+
+function table(head,body,names,rows,active) {
+  const header = make('tr');
+  for (const name of names) {
+    const th = make('th',name);
+    th.scope = 'col';
+    header.append(th);
+  }
+  head.replaceChildren(header);
+  const elements = rows.map((values,i)=>{
+    const row = make('tr');
+    row.dataset.active = String(active === i);
+    row.append(...values.map(value=>make('td',value)));
+    return row;
+  });
+  body.replaceChildren(...elements);
+}
+
+function selectedChip() { return chips[byId('ic').value]; }
+function pinLabels(chip) {
+  const labels = {...staticPins};
+  for (const [i,group] of chip.pins.entries()) {
+    const names = group.length === 2 ? ['A','Y'] : ['A','B','Y'];
+    group.forEach((number,j)=>{labels[number] = (i + 1) + names[j];});
+  }
+  return labels;
+}
+function notify(message) { byId('bench-status').textContent = message; }
+function refreshBench() {
+  const chip = selectedChip();
+  const labels = pinLabels(chip);
+  const channel = Number(byId('channel').value);
+  const current = chip.pins[channel];
+  byId('package').textContent = byId('ic').value;
+  for (const button of pinButtons) {
+    const number = Number(button.dataset.pin);
+    const name = labels[number];
+    button.textContent = number + ' · ' + name;
+    button.setAttribute('aria-label','ขา ' + number + ' ' + name);
+    button.dataset.current = String(current.includes(number));
+    button.dataset.wired = String(Boolean(wires[name]));
+    button.setAttribute('aria-pressed',String(pin === number));
+  }
+  byId('power').textContent = powered ? 'ปิดไฟจำลอง' : 'เปิดไฟจำลอง';
+  byId('power').setAttribute('aria-pressed',String(powered));
+  byId('ic').disabled = powered;
+  for (const rail of ['VCC','GND']) {
+    const button = byId('wire-' + rail.toLowerCase());
+    button.disabled = powered;
+    button.setAttribute('aria-pressed',String(wires[rail]));
+  }
+  const count = current.length - 1;
+  paintSwitches(inputControls,switches,count);
+  inputControls.forEach((button,i)=>{
+    button.textContent += ' · ขา ' + (current[i] ?? '–');
+  });
+  const inputs = switches.slice(0,count);
+  const history = bitRows(count);
+  table(byId('truth-head'),byId('truth-body'),[...'AB'.slice(0,count),'Y'],history.map(bits=>[...bits,chip.logic(...bits)]),powered ? history.findIndex(bits=>bits.every((v,i)=>v===inputs[i])) : -1);
+  const output = current.at(-1);
+  byId('led').textContent = powered ? 'ขา ' + output + ' · Y = ' + chip.logic(...inputs) + ' · LED ' + (chip.logic(...inputs) ? 'ติด' : 'ดับ') : 'ขาออก ' + output + ' · รอเปิดไฟจำลอง';
+}
+function chooseChip() {
+  const chip = selectedChip();
+  pin = null;
+  wires = {VCC:false,GND:false};
+  powered = false;
+  byId('channel').replaceChildren(...chip.pins.map((_,i)=>option(String(i),'เกตที่ ' + (i + 1))));
+  notify('เลือกขาที่จะเชื่อมรางไฟในแบบจำลอง');
+  refreshBench();
+  renderCounter();
+}
+
+function makeSwitches(container,names,handler) {
+  return [...names].map((name,i)=>{
+    const button = make('button',name);
+    button.type = 'button';
+    button.className = 'control';
+    button.setAttribute('aria-label','อินพุต ' + name);
+    button.addEventListener('click',()=>handler(i));
+    container.append(button);
+    return button;
+  });
+}
+function paintSwitches(controls,values,count) {
+  for (const [i,button] of controls.entries()) {
+    button.hidden = i >= count;
+    button.textContent = 'ABCD'[i] + ' = ' + values[i];
+    button.setAttribute('aria-pressed',String(Boolean(values[i])));
+  }
+}
+const pinButtons = [];
+for (const [id,order] of [['left-pins',[1,2,3,4,5,6,7]],['right-pins',[14,13,12,11,10,9,8]]]) {
+  for (const number of order) {
+    const button = make('button');
+    button.type = 'button';
+    button.className = 'control pin';
+    button.dataset.pin = number;
+    button.addEventListener('click',()=>{
+      pin = number;
+      const label = pinLabels(selectedChip())[pin];
+      notify('ขา ' + pin + ' · ' + label + (staticPins[pin] ? ' · ขาจ่ายไฟ' : label.endsWith('Y') ? ' · เอาต์พุต' : ' · อินพุต'));
+      refreshBench();
+    });
+    byId(id).append(button);
+    pinButtons.push(button);
+  }
+}
+const inputControls = makeSwitches(byId('input-switches'),'AB',i=>{switches[i] ^= 1; refreshBench();});
+for (const [rail,number] of [['VCC',14],['GND',7]]) {
+  byId('wire-' + rail.toLowerCase()).addEventListener('click',()=>{
+    if (powered) return;
+    if (pin !== number) {
+      notify('ขาที่เลือกไม่ตรงกับ ' + rail + ' ลองอ่านผังขาอีกครั้ง');
+      return;
+    }
+    wires[rail] = !wires[rail];
+    notify((wires[rail] ? 'เชื่อม' : 'ถอด') + ' ขา ' + number + ' กับ ' + rail + ' แล้ว');
+    refreshBench();
+  });
+}
+byId('power').addEventListener('click',()=>{
+  if (!powered && !(wires.VCC && wires.GND)) {notify('เชื่อมขา VCC และ GND ให้ครบก่อนเปิดไฟ');return;}
+  powered = !powered;
+  notify(powered ? 'เปิดไฟจำลองแล้ว สลับอินพุตเพื่อทดสอบ LED ได้' : 'ปิดไฟจำลองแล้ว ปรับการเชื่อมต่อได้');
+  refreshBench();
+});
+byId('ic').replaceChildren(...Object.entries(chips).map(([id,chip])=>option(id,id + ' · ' + chip.name)));
+byId('ic').addEventListener('change',chooseChip);
+byId('channel').addEventListener('change',refreshBench);
+
+function drawChart(id,traces,duration,ticks,cursor) {
+  const canvas=byId(id);
+  const {width,height}=canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  const left = 39;
+  const right = width - 14;
+  const top = 12;
+  const bottom = height - 24;
+  const x = time=>left + (right - left) * time / duration;
+  ctx.textAlign = 'center';
+  ctx.font = '11px system-ui';
+  for (const [time,label] of ticks) {
+    ctx.strokeStyle = '#415570';
+    ctx.beginPath();ctx.moveTo(x(time),top);ctx.lineTo(x(time),bottom);ctx.stroke();
+    ctx.fillStyle = '#dce9f3';
+    ctx.fillText(label,x(time),height - 5);
+  }
+  if (cursor !== undefined) {
+    ctx.fillStyle = '#75f6cd28';
+    ctx.fillRect(x(cursor),top,x(cursor+1)-x(cursor),bottom-top);
+  }
+  const lane = (bottom - top) / traces.length;
+  for (const [i,[name,events]] of traces.entries()) {
+    const y = bit=>top + lane * (i + (bit ? .25 : .72));
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#dce9f3';
+    ctx.fillText(name,2,y(0));
+    ctx.strokeStyle = i === 0 ? '#90e6ff' : '#75f6cd';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let value = events[0][1];
+    ctx.moveTo(left,y(value));
+    for (const [time,bit] of events.slice(1)) {
+      ctx.lineTo(x(time),y(value));
+      ctx.lineTo(x(time),y(bit));
+      value = bit;
+    }
+    ctx.lineTo(right,y(value));
+    ctx.stroke();
+  }
+}
+function renderCounter() {
+  const chip = selectedChip();
+  const unary = chip.pins[0].length === 2;
+  const sampled = col=>sequence.map((bits,i)=>[i,bits[col]]);
+  const wave = [['A',sampled(0)]];
+  if (!unary) wave.push(['B',sampled(1)]);
+  wave.push(['Y',sequence.map((bits,i)=>[i,chip.logic(...bits)])]);
+  drawChart('counter-chart',wave,4,sequence.map((bits,i)=>[i,bits.join('')]),counter);
+  const [a,b] = sequence[counter];
+  byId('counter-info').textContent = 'ตัวนับ: ' + a + b + ' · Y = ' + chip.logic(a,b) + (unary ? ' · 7404 ใช้ A เพียงขาเดียว' : '');
+}
+function advance() {
+  counter = (counter + 1) % sequence.length;
+  renderCounter();
+}
+byId('step').addEventListener('click',advance);
+byId('run').addEventListener('click',()=>{
+  if (timer === null) timer = window.setInterval(advance,650);
+  else {window.clearInterval(timer);timer = null;}
+  byId('run').textContent = timer === null ? 'เดินตัวนับ' : 'หยุดตัวนับ';
+  byId('run').setAttribute('aria-pressed',String(timer !== null));
+});
+
+function cascade(stages,initialOutput,rise,fall) {
+  let signal = initialOutput;
+  let dt = 0;
+  for (let i = 0; i < stages; i += 1) {
+    signal = 1 - signal;
+    dt += signal ? rise : fall;
+  }
+  return {signal,dt};
+}
+function renderDelay() {
+  const stages = Number(byId('stages').value);
+  const rise = byId('rise').valueAsNumber;
+  const fall = byId('fall').valueAsNumber;
+  const output = byId('delay-info');
+  if (![rise,fall].every(n=>Number.isInteger(n) && n >= 1 && n <= 50)) {
+    output.textContent = 'ระบุ tPLH และ tPHL เป็นจำนวนเต็ม 1–50 ns';
+    const canvas = byId('delay-chart');
+    canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+    return;
+  }
+  const up = cascade(stages,1,rise,fall);
+  const down = cascade(stages,0,rise,fall);
+  const sampleWidth = Math.max(40,Math.max(up.dt,down.dt) * 2);
+  const first = sampleWidth;
+  const second = sampleWidth * 3;
+  const initial = stages % 2;
+  drawChart('delay-chart',[
+    ['CH1',[[0,0],[first,1],[second,0]]],
+    ['CH2',[[0,initial],[first + up.dt,up.signal],[second + down.dt,down.signal]]],
+  ],4 * sampleWidth,Array.from({length:5},(_,i)=>[i * sampleWidth,String(i * sampleWidth)]));
+  const avg = Math.round((up.dt + down.dt) * 100 / (2 * stages))/100;
+  output.replaceChildren(
+    make('span','CH1 ขาขึ้น → CH2 ' + (up.signal ? 'ขาขึ้น' : 'ขาลง') + ': ' + up.dt + ' ns'),
+    make('span','CH1 ขาลง → CH2 ' + (down.signal ? 'ขาขึ้น' : 'ขาลง') + ': ' + down.dt + ' ns'),
+    make('span','เฉลี่ยต่อเกตจากขอบทั้งสอง: ' + avg + ' ns · แกนนอนหน่วย ns'),
+  );
+}
+for (const id of ['stages','rise','fall']) byId(id).addEventListener('input',renderDelay);
+
+const circuits = {
+  NOT: {vars:'A',gates:[['A','A']],ref:a=>1-a},
+  AND: {vars:'AB',gates:[['A','B'],['N1','N1']],ref:(a,b)=>a&b},
+  OR: {vars:'AB',gates:[['A','A'],['B','B'],['N1','N2']],ref:(a,b)=>a|b},
+  NOR: {vars:'AB',gates:[['A','A'],['B','B'],['N1','N2'],['N3','N3']],ref:(a,b)=>1-(a|b)},
+  XOR: {vars:'AB',gates:[['A','B'],['A','N1'],['B','N1'],['N2','N3']],ref:(a,b)=>a^b},
+  system: {vars:'ABCD',gates:[['A','B'],['C','D'],['N1','N2']],ref:(a,b,c,d)=>(a&b)|(c&d)},
+};
+function evaluateCircuit(circuit,inputs) {
+  const values = Object.fromEntries([...circuit.vars].map((letter,i)=>[letter,inputs[i]]));
+  for (const [i,[left,right]] of circuit.gates.entries()) values['N' + (i + 1)] = nand(values[left],values[right]);
+  return values;
+}
+const circuitInput = [0,0,0,0];
+const circuitControls = makeSwitches(byId('circuit-inputs'),'ABCD',i=>{circuitInput[i] ^= 1;renderCircuit();});
+function renderCircuit() {
+  const circuit = circuits[byId('circuit').value];
+  paintSwitches(circuitControls,circuitInput,circuit.vars.length);
+  const last = 'N' + circuit.gates.length;
+  const values = evaluateCircuit(circuit,circuitInput);
+  byId('connections').replaceChildren(...circuit.gates.map(([a,b],i)=>{
+    const node = 'N' + (i + 1);
+    return make('li',node + ' = NAND(' + a + ', ' + b + ') = ' + values[node] + (node === last ? ' · เอาต์พุต' : ''));
+  }));
+  const combinations = bitRows(circuit.vars.length);
+  const rows = combinations.map(bits=>[...bits,evaluateCircuit(circuit,bits)[last],circuit.ref(...bits)]);
+  const active = combinations.findIndex(bits=>bits.every((bit,i)=>bit === circuitInput[i]));
+  const matched = rows.filter(row=>row.at(-1) === row.at(-2)).length;
+  table(byId('circuit-head'),byId('circuit-body'),[...circuit.vars,'NAND','ตามสมการ'],rows,active);
+  byId('circuit-result').textContent = 'เอาต์พุต = ' + values[last] + ' · ใช้ ' + circuit.gates.length + ' เกต NAND · ตรงกับฟังก์ชันเป้าหมาย ' + matched + '/' + rows.length + ' ชุด';
+}
+byId('circuit').addEventListener('change',renderCircuit);
+
+const questions = [
+  ['ขั้นแรกก่อนเปลี่ยนสายบนบอร์ดทดลองคือข้อใด',['เปิดนาฬิกา','ปิดแหล่งจ่ายไฟ','ถอดเฉพาะ LED'],1,'ปิดแหล่งจ่ายก่อนเสียบไอซีหรือปรับสาย'],
+  ['สำหรับ 7400 แบบ DIP-14 ในบทเรียน ขา VCC และ GND ตามลำดับคือขาใด',['7 และ 14','1 และ 7','14 และ 7'],2,'อ่านผังขาโดยให้รอยบากหันขึ้น'],
+  ['7400 มีองค์ประกอบภายในแบบใด',['NAND สองอินพุต 4 เกต','NOT 6 เกต','NOR สองอินพุต 4 เกต'],0,'เลขเบอร์ 7400 ในใบงานใช้สร้างวงจร NAND-only'],
+  ['ขาเอาต์พุตของเกตแรกบน 7402 แบบ DIP-14 คือขาใด',['ขา 1','ขา 2','ขา 3'],0,'เลือก 7402 ในผังขาแล้วมองหาป้าย 1Y'],
+  ['เมื่อ A = B = 1 เกต NAND ให้ Y เท่าไร',['0','1','ขึ้นกับค่าก่อนหน้า'],0,'หาผล AND แล้วกลับค่า'],
+  ['ไอซีเบอร์ใดเป็น XOR สองอินพุต',['7432','7408','7486'],2,'XOR ให้ 1 เมื่ออินพุตต่างกัน'],
+  ['ลำดับ Y ของ 7402 เมื่อ AB = 00, 01, 10, 11 คือข้อใด',['1110','1000','0111'],1,'NOR จะให้ 1 เมื่ออินพุตทั้งคู่เป็น 0'],
+  ['บิตใดของตัวนับสองบิตสลับทุกจังหวะ',['บิตต่ำ B','บิตสูง A','ทั้งสองบิต'],0,'สังเกตลำดับ 00 → 01 → 10 → 11'],
+  ['เมื่อวัดคาสเคด 7404 ต้องต่อ CH2 ที่ใด',['อินพุตแรก','เอาต์พุตสุดท้าย','ขา VCC'],1,'CH1 ดูอินพุตแรก และ CH2 ดูสัญญาณที่ผ่านทุกเกต'],
+  ['หาก 6 เกตหน่วงรวม 60 ns เวลาหน่วงเฉลี่ยต่อเกตเป็นเท่าไร',['6 ns','10 ns','60 ns'],1,'หารเวลาหน่วงรวมด้วยจำนวนเกต'],
+  ['คาสเคด 6 อินเวอร์เตอร์ทำให้ CH2 มีขั้วลอจิกอย่างไรเทียบกับ CH1',['ขั้วเดิมแต่เกิดช้ากว่า','กลับขั้วเสมอ','ขั้วเดิมและเปลี่ยนพร้อมกัน'],0,'การกลับค่าจำนวนคู่คืนขั้วเดิม'],
+  ['สัญลักษณ์ tPHL อ้างถึงเอาต์พุตที่เปลี่ยนอย่างไร',['LOW → HIGH','HIGH → LOW','คงระดับ HIGH'],1,'อักษร HL เรียงจากระดับก่อนเปลี่ยนไปยังระดับหลังเปลี่ยน'],
+  ['สร้าง NOT ด้วย NAND ตัวเดียวได้อย่างไร',['ต่อ A เข้าทั้งสองอินพุต','ต่อ A และ 0','ต่อ A และ A ที่ขาออก'],0,'NAND(A,A) ให้ผลตรงข้ามกับ A'],
+  ['วงจร F = AB + CD ใช้ NAND สองอินพุตกี่ตัวตามแบบในสไลด์',['2 เกต','3 เกต','4 เกต'],1,'สร้าง NAND สำหรับ AB, CD แล้วรวมด้วย NAND ตัวสุดท้าย'],
+  ['เมื่อ ABCD = 1100 ฟังก์ชัน F = AB + CD ให้ค่าใด',['0','1','ยังสรุปไม่ได้'],1,'พจน์ AB และ CD เชื่อมกันด้วย OR'],
+];
+
+const fields = questions.map(([label,options],i)=>{
+  const id = 'q' + (i + 1);
+  const input=make('select');
+  input.id=id;
+  input.replaceChildren(option('','เลือกคำตอบ'),...options.map((text,j)=>option(String(j),text)));
+  const heading=make('label',(i + 1) + '. ' + label);
+  heading.htmlFor=id;
+  const feedback=make('span');
+  feedback.id=id+'-feedback';
+  feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const block=make('div');
+  block.className='field';
+  block.append(heading,input,feedback);
+  byId('questions').append(block);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score=0;
+  let missing=0;
+  for (const [i,{input,feedback}] of fields.entries()) {
+    const correct=input.value === String(questions[i][2]);
+    score+=Number(correct);
+    missing+=Number(input.value === '');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value === ''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',event=>{
+  const field=fields.find(({input})=>input === event.target);
+  if (!field) return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+window.addEventListener('resize',()=>{renderCounter();renderDelay();});
+chooseChip();
+renderDelay();
+renderCircuit();
+</script>
+</body>
+</html>

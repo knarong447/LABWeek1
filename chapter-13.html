@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Asynchronous Counters &amp; Propagation Delay | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+
+.chart{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:190px}
+.due-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.due-fields label{font-size:.9rem}
+.flag{display:block;font-size:.88rem}.flag[data-pass=true]{color:#75f6cd}.flag[data-pass=false]{color:#ffd58f}
+.snapshot{min-height:65px}.quick-table td,.quick-table th{padding:3px 6px}
+@media(max-width:360px){.due-fields{grid-template-columns:1fr}}
+
+.bits{display:flex;flex-wrap:wrap;gap:7px}.bits .control{min-width:74px}
+.grid-small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid-small .field{align-content:start}
+.sticky-col thead th{min-width:42px}.sticky-col td,.sticky-col th{padding:4px}.sticky-col select{max-width:100%;font:700 .85rem ui-monospace,monospace;color:var(--ink);background:#fff;border:1px solid #9aaabd;border-radius:5px}
+.sticky-col td[data-match=true]{background:#def7ef}.sticky-col td[data-match=false]{background:#ffe5da}
+.legend{display:flex;flex-wrap:wrap;gap:12px}
+#pred-result:empty{display:none}
+
+
+.limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.bit-strip{display:flex;flex-wrap:wrap;gap:5px}.bit-strip span{border:1px solid var(--line);padding:3px 7px;border-radius:6px;background:white;font:700 .8rem ui-monospace,monospace}
+.bit-strip span[data-high=true]{background:#cef2e7;color:#006252}
+.flag-warn{color:#ffd58f}.minor{font-size:.88rem}
+@media(max-width:390px){.limits{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell"><div class="brand">LABDigital / สัปดาห์ที่ 13</div><div class="hero-grid">
+  <div><h1>Asynchronous Counters &amp; Propagation Delay</h1><p>ติดตามบิตที่เปลี่ยนทีละขั้น วัดช่วง Glitch และหาขีดจำกัดความเร็วของ Ripple Counter</p></div>
+  <div class="hero-note" aria-hidden="true"><code>CLK → Q₀ → Q₁ → Q₂</code><code>MOD = 2ᴺ</code><code>fₘₐₓ ≈ 1 / (N × tₚd)</code></div>
+</div></div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#ripple">จำลอง Ripple</a><a href="#division">MOD และการหารความถี่</a><a href="#speed">ขีดจำกัดความเร็ว</a><a href="#quiz">แบบทดสอบ</a></nav>
+
+<section class="lab" id="ripple" aria-labelledby="ripple-title">
+  <h2 id="ripple-title"><span class="section-num">01</span>จำลอง Ripple และตรวจสถานะชั่วคราว</h2>
+  <p class="intro">ตัวนับขึ้นฐานสองใช้ Flip-Flop ที่สลับสถานะเมื่อรับขอบขาลง ขอบแรกเข้าที่ Q₀ แล้วขอบขาลงของแต่ละบิตกระตุ้นบิตถัดไป</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="limits">
+        <div class="field"><label for="width">จำนวน Flip-Flop</label><select id="width"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+        <div class="field"><label for="delay">เวลาหน่วงต่อสเตจ (ns)</label><input id="delay" type="number" min="1" max="1000" step="1" value="12"></div>
+        <div class="field"><label for="start">สถานะก่อนขอบ (ฐานสิบ)</label><input id="start" type="number" min="0" max="7" step="1" value="3"></div>
+        <div class="field"><label for="decode">Decoder ให้ 1 เมื่ออ่านได้</label><input id="decode" type="number" min="0" max="7" step="1" value="2"></div>
+      </div>
+      <div class="inline"><button type="button" id="demo-glitch" class="control">ตัวอย่าง 011 → 100</button><button type="button" id="demo-wrap" class="control">ลองนับล้นกลับ 0</button></div>
+      <div class="inline"><button type="button" id="advance" class="primary">ดูเหตุการณ์ถัดไป</button><button type="button" id="complete" class="control">ดูผลเมื่อคงที่</button><button type="button" id="send-clock" class="control">ส่ง Clock ขอบถัดไป</button></div>
+      <div id="bits" class="bit-strip" aria-label="สถานะบิต เรียงจาก MSB ไป LSB"></div>
+      <output id="ripple-output" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack">
+      <div class="chart"><canvas id="ripple-chart" role="img" aria-label="รูปคลื่นเอาต์พุตและ Decoder ระหว่างการไหลของสถานะ"></canvas></div>
+      <div class="table-wrap"><table class="quick-table" aria-label="ลำดับการเปลี่ยนบิต"><thead><tr><th scope="col">เวลา (ns)</th><th scope="col">บิตที่เปลี่ยน</th><th scope="col">สถานะ</th><th scope="col">Decoder</th></tr></thead><tbody id="event-table"></tbody></table></div>
+      <p id="glitch-note" class="hint"></p>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="division" aria-labelledby="division-title">
+  <h2 id="division-title"><span class="section-num">02</span>MOD การหารความถี่ และ Duty Cycle</h2>
+  <p class="intro">ใช้จำนวนบิตเดียวกับตัวนับด้านบน เลือกขาที่จะดูรูปคลื่นและเปรียบเทียบกับสัญญาณก่อนเข้าสเตจนั้น</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="limits">
+        <div class="field"><label for="frequency">ความถี่ Clock เข้า (kHz)</label><input id="frequency" type="number" min="0.001" max="1000000" step="any" value="16"></div>
+        <div class="field"><label for="probe">ขาเอาต์พุตที่ดู</label><select id="probe"></select></div>
+      </div>
+      <output id="division-output" class="readout" aria-live="polite"></output>
+      <p class="hint">รูปคลื่นอุดมคติใช้เวลา HIGH เท่ากับ LOW จึงได้ Duty Cycle 50%</p>
+    </div>
+    <div class="panel stack">
+      <div class="chart"><canvas id="division-chart" role="img" aria-label="รูปคลื่นเปรียบเทียบสัญญาณก่อนและหลังหารสอง"></canvas></div>
+      <div class="table-wrap"><table class="quick-table" aria-label="ความถี่เอาต์พุตแต่ละบิต"><thead><tr><th scope="col">ขา</th><th scope="col">ตัวหาร</th><th scope="col">ความถี่ (kHz)</th></tr></thead><tbody id="division-table"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="speed" aria-labelledby="speed-title">
+  <h2 id="speed-title"><span class="section-num">03</span>เวลาคงตัวและความถี่สูงสุด</h2>
+  <p class="intro">ใช้แบบจำลองในสไลด์ที่ให้แต่ละสเตจมีเวลาหน่วงเท่ากันและให้รอบ Clock ครอบคลุมเวลาหน่วงรวม <code>N × tₚd</code></p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="target">ความถี่ Clock ที่ต้องการทดสอบ (MHz)</label><input id="target" type="number" min="0.001" max="100000" step="any" value="10"></div>
+      <div class="inline"><button type="button" id="demo-24" class="control">โจทย์ 4 บิต · 24 ns</button><button type="button" id="demo-12" class="control">โจทย์ 12 ns · 10 MHz</button></div>
+      <p class="hint">กิจกรรมนี้ใช้ค่าจำนวนบิตและเวลาหน่วงจากเครื่องจำลองด้านบน</p>
+    </div>
+    <output id="speed-output" class="readout" aria-live="polite"></output>
+  </div>
+</section>
+
+<form id="quiz">
+  <section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายบท</h2><div class="grid" id="questions"></div></section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section>
+</form>
+<footer>อ้างอิงสไลด์สัปดาห์ที่ 13 วงจรนับแบบไม่ประสานเวลาและความหน่วงเวลา</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const make=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const option=(value,text)=>Object.assign(make('option',text),{value});
+const bin=(n,width)=>n.toString(2).padStart(width,'0');
+const format=n=>Number(n.toPrecision(7)).toLocaleString('en-US',{maximumSignificantDigits:7});
+function draw(id,lanes,domain,ticks,windowBand) {
+  const canvas=byId(id);
+  const {width,height}=canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const scale=window.devicePixelRatio || 1;
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  const left=65, right=width-19, top=10, bottom=height-24;
+  const x=t=>left+(right-left)*(t-domain[0])/(domain[1]-domain[0]);
+  if (windowBand) {
+    ctx.fillStyle='#90e6ff2a';
+    ctx.fillRect(x(windowBand[0]),top,x(windowBand[1])-x(windowBand[0]),bottom-top);
+  }
+  ctx.font='11px system-ui';
+  for (const [time,label] of ticks) {
+    ctx.strokeStyle=time === 0 && windowBand ? '#d3edff' : '#405671';
+    ctx.beginPath();ctx.moveTo(x(time),top);ctx.lineTo(x(time),bottom);ctx.stroke();
+    ctx.fillStyle='#dce9f3';ctx.textAlign='center';
+    ctx.fillText(label,x(time),height-5);
+  }
+  const size=(bottom-top)/lanes.length;
+  for (const [lane,[name,events]] of lanes.entries()) {
+    const y=bit=>top+size*(lane+(bit === 'X' ? .48 : bit ? .19 : .77));
+    ctx.textAlign='left';ctx.fillStyle='#dce9f3';ctx.fillText(name,1,y(0));
+    for (const [i,[time,bit]] of events.entries()) {
+      const end = events[i+1] ?? [domain[1],bit];
+      ctx.strokeStyle = bit === 'X' ? '#ffca80' : lane === 0 ? '#91e4ff' : '#75f6cd';
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x(time),y(bit));ctx.lineTo(x(end[0]),y(bit));
+      ctx.lineTo(x(end[0]),y(end[1]));ctx.stroke();
+    }
+  }
+}
+
+
+const width=()=>Number(byId('width').value);
+const number=id=>byId(id).valueAsNumber;
+const delay=()=>number('delay');
+const validDelay=()=>Number.isInteger(delay())&&delay()>=1&&delay()<=1000;
+const validWord=(n,bits)=>Number.isInteger(n)&&n>=0&&n<2**bits;
+
+function rippleEventList(n,start,stageDelay) {
+  let value=start;
+  const events=[{time:0,bit:null,value}];
+  for (let bit=0;bit<n;bit++){
+    const falling=Boolean(value&(1<<bit));
+    value^=1<<bit;
+    events.push({time:(bit+1)*stageDelay,bit,value});
+    if (!falling)break;
+  }
+  return events;
+}
+function decoderWindows(events,target){
+  const pulses=[];
+  for (let i=1;i<events.length-1;i++){
+    if (events[i].value===target) pulses.push([events[i].time,events[i+1].time]);
+  }
+  return pulses;
+}
+let events=[];
+let cursor=0;
+
+function clearChart(id){
+  const canvas=byId(id);
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+function drawRipple(){
+  if (!events.length){clearChart('ripple-chart');return;}
+  const n=width(),target=number('decode'),total=events.at(-1).time;
+  const labels=n<=4?Array.from({length:n},(_,i)=>i):[0,1,n-1];
+  const logicSignals=labels.map(bit=>['Q'+bit,events.map(({time,value})=>[time,(value>>bit)&1])]);
+  const lanes=[...logicSignals,['Decode',events.map(({time,value})=>[time,Number(value===target)])]];
+  const ticks=events.filter((_,i)=>events.length<=5||i%2===0||i===events.length-1).map(({time})=>[time,String(time)]);
+  draw('ripple-chart',lanes,[0,total+delay()],ticks);
+  byId('ripple-chart').setAttribute('aria-label','รูปคลื่นจากลำดับ '+events.map(({time,value})=>time+' ns: '+bin(value,n)).join(', '));
+}
+function renderRipple(){
+  const target=number('decode'), n=width();
+  for(const id of ['advance','complete'])byId(id).disabled=!events.length||cursor===events.length-1;
+  byId('send-clock').disabled=!events.length||cursor!==events.length-1;
+  if (!events.length){
+    byId('ripple-output').textContent='ระบุเวลาหน่วง 1–1000 ns และสถานะทั้งสองช่องเป็นจำนวนเต็มระหว่าง 0 ถึง '+(2**n-1);
+    byId('event-table').replaceChildren();byId('bits').replaceChildren();byId('glitch-note').textContent='';drawRipple();return;
+  }
+  const item=events[cursor];
+  const current=bin(item.value,n);
+  byId('bits').replaceChildren(...[...current].map((bit,i)=>{
+    const span=make('span','Q'+(n-i-1)+' = '+bit);
+    span.dataset.high=String(bit==='1');return span;
+  }));
+  const wasTransient=cursor>0&&cursor<events.length-1;
+  const position=cursor===0?'เริ่มที่ขอบ Clock':wasTransient?'สถานะชั่วคราว':'สถานะนับใหม่คงที่';
+  byId('ripple-output').replaceChildren(make('code','t = '+item.time+' ns · '+current+' (ฐานสิบ '+item.value+')'),make('span',position+' · Decoder = '+Number(item.value===target)));
+  byId('event-table').replaceChildren(...events.map(({time,bit,value},i)=>{
+    const row=make('tr');row.dataset.active=String(i===cursor);
+    row.append(...[time,bit===null?'CLK ↓':'Q'+bit,bin(value,n),Number(value===target)].map(text=>make('td',text)));return row;
+  }));
+  const pulses=decoderWindows(events,target);
+  byId('glitch-note').textContent=pulses.length?
+    'Decoder ขึ้นชั่วคราว '+pulses.map(([start,end])=>start+'–'+end+' ns (กว้าง '+(end-start)+' ns)').join(', ')+' เมื่อบัสผ่านสถานะเป้าหมายระหว่างทาง':
+    'Decoder ไม่ตรงกับสถานะชั่วคราวของพัลส์นี้ · กราฟใช้เวลาเป็น ns'+(n>4?' และแสดง Q₀, Q₁, Q ของบิตสูงสุด':'');
+  drawRipple();
+}
+function loadRipple(){
+  const n=width(),start=number('start'),target=number('decode');
+  events=validDelay()&&validWord(start,n)&&validWord(target,n)?rippleEventList(n,start,delay()):[];
+  cursor=0;renderRipple();
+}
+function setupWidth(){
+  const n=width();
+  for(const id of ['start','decode']){
+    const field=byId(id),value=number(id);
+    field.max=2**n-1;
+    if(!validWord(value,n))field.value=String(Math.max(0,Math.min(2**n-1,Math.round(value)||0)));
+  }
+  const probe=byId('probe');
+  const previous=Number(probe.value);
+  probe.replaceChildren(...Array.from({length:n},(_,i)=>option(String(i),'Q'+i)));
+  probe.value=String(Math.min(previous,n-1));
+  loadRipple();renderDivision();renderSpeed();
+}
+byId('width').addEventListener('change',setupWidth);
+for(const id of ['start','decode'])byId(id).addEventListener('input',loadRipple);
+byId('delay').addEventListener('input',()=>{loadRipple();renderSpeed();});
+byId('advance').addEventListener('click',()=>{if(cursor<events.length-1)cursor++;renderRipple();});
+byId('complete').addEventListener('click',()=>{if(events.length)cursor=events.length-1;renderRipple();});
+byId('send-clock').addEventListener('click',()=>{
+  if(!events.length||cursor!==events.length-1)return;
+  byId('start').value=String(events.at(-1).value);loadRipple();
+});
+byId('demo-glitch').addEventListener('click',()=>{
+  byId('width').value='3';byId('start').value='3';byId('decode').value='2';setupWidth();
+});
+byId('demo-wrap').addEventListener('click',()=>{
+  byId('start').value=String(2**width()-1);byId('decode').value='0';loadRipple();
+});
+
+const dividedFrequency=(input,stage)=>input/2**(stage+1);
+function renderDivision(){
+  const input=number('frequency');
+  const n=width(), probe=Number(byId('probe').value);
+  const output=byId('division-output');
+  if (!Number.isFinite(input)||input<0.001||input>1000000){
+    output.textContent='ใส่ความถี่ Clock ในช่วง 0.001–1,000,000 kHz';
+    byId('division-table').replaceChildren();clearChart('division-chart');return;
+  }
+  const frequency=dividedFrequency(input,probe);
+  output.replaceChildren(
+    make('code','MOD = 2^'+n+' = '+2**n),
+    make('span','Q'+probe+' = '+format(frequency)+' kHz · คาบ '+format(1000/frequency)+' µs · HIGH '+format(500/frequency)+' µs'),
+  );
+  byId('division-table').replaceChildren(...Array.from({length:n},(_,i)=>{
+    const row=make('tr');row.dataset.active=String(i===probe);
+    row.append(...['Q'+i,'÷ '+2**(i+1),format(dividedFrequency(input,i))].map(text=>make('td',text)));return row;
+  }));
+  const preceding=probe===0?'CLK':'Q'+(probe-1);
+  const basePeriod=1000/(input/2**probe);
+  const upstream=Array.from({length:8},(_,i)=>[i*.5,1-(i%2)]);
+  const downstream=[[0,0],...Array.from({length:4},(_,i)=>[i+.5,1-(i%2)])];
+  draw('division-chart',[[preceding,upstream],['Q'+probe,downstream]],[0,4],[[0,'0'],[2,format(2*basePeriod)],[4,format(4*basePeriod)+' µs']]);
+}
+for(const id of ['frequency','probe'])byId(id).addEventListener('input',renderDivision);
+
+function speedEstimate(n,td,target){
+  const settle=n*td;
+  const maximum=1000/settle;
+  const period=1000/target;
+  const stages=Math.floor(1000/(target*td)+1e-10);
+  return {settle,maximum,period,stages,passes:target<=maximum};
+}
+function renderSpeed(){
+  const target=number('target');
+  const output=byId('speed-output');
+  if(!validDelay()||!Number.isFinite(target)||target<.001||target>100000){
+    output.textContent='ใส่เวลาหน่วง 1–1000 ns และความถี่เป้าหมาย 0.001–100,000 MHz';return;
+  }
+  const calc=speedEstimate(width(),delay(),target);
+  const mod=calc.stages<=30?(2**calc.stages).toLocaleString('en-US'):'2^'+calc.stages;
+  const verdict=make('strong',calc.passes?'คาบครอบคลุมเวลาหน่วงรวมในแบบจำลอง':'คาบสั้นกว่าเวลาหน่วงรวม');
+  verdict.className=calc.passes?'tag-ok':'flag-warn';
+  const maxDescription=calc.stages?'ที่ '+format(target)+' MHz ใช้ได้สูงสุด '+format(calc.stages)+' สเตจตามสมการ · MOD '+mod:
+    'ความถี่เป้าหมายสูงเกินเกณฑ์แม้ใช้เพียงหนึ่งสเตจ';
+  output.replaceChildren(
+    make('code','N × tₚd = '+format(calc.settle)+' ns · fₘₐₓ ≈ '+format(calc.maximum)+' MHz'),
+    make('span','คาบ Clock เป้าหมาย = '+format(calc.period)+' ns'),
+    verdict,
+    make('span',maxDescription),
+  );
+}
+byId('target').addEventListener('input',renderSpeed);
+for(const [id,[n,td,f]] of Object.entries({'demo-24':[4,24,10],'demo-12':[8,12,10]})){
+  byId(id).addEventListener('click',()=>{
+    byId('width').value=String(n);byId('delay').value=String(td);byId('target').value=String(f);setupWidth();
+  });
+}
+window.addEventListener('resize',()=>{drawRipple();renderDivision();});
+
+const questions=[
+  ['Clock ภายนอกของ Ripple Counter ในบทนี้ต่อเข้าที่ใด',['Q₀ ผ่านขา Clock ของ Flip-Flop ตัวแรก','ขา Clock ของทุก Flip-Flop พร้อมกัน','Flip-Flop ตัวสุดท้าย'],0,'มองหาบิตน้ำหนักต่ำสุดที่รับขอบโดยตรง'],
+  ['ในโซ่ตัวนับขึ้นตามแบบจำลอง เมื่อ Q₀ เปลี่ยนอย่างไร Q₁ จึงถูกกระตุ้น',['0 → 1','1 → 0','เปลี่ยนทั้งสองขอบ'],1,'เครื่องจำลองใช้ Flip-Flop รับขอบขาลง'],
+  ['ตัวนับฐานสอง 3 บิตที่นับครบทุกสถานะมีค่า MOD เท่าไร',['3','6','8'],2,'ใช้ 2 ยกกำลังจำนวนบิต'],
+  ['เมื่อเพิ่ม Flip-Flop 3 ตัวให้วงจร MOD-16 ต้องได้ MOD เท่าไร',['19','64','128'],2,'เพิ่มจาก 4 เป็น 7 บิต'],
+  ['ถ้า Clock เข้า 16 kHz และวงจรมี 4 บิต Q₃ มีความถี่เท่าไร',['1 kHz','2 kHz','4 kHz'],0,'เอาต์พุตที่สเตจ 4 หารความถี่ด้วย 16'],
+  ['ถ้า Clock เข้า 16 kHz ความถี่ Q₀ คือเท่าไร',['4 kHz','8 kHz','16 kHz'],1,'Flip-Flop ตัวแรกแบ่งความถี่ครึ่งหนึ่ง'],
+  ['ถ้าคาบเอาต์พุตเท่ากับ 80 µs และเป็น HIGH 40 µs จะมี Duty Cycle เท่าไร',['25%','40%','50%'],2,'หารช่วง HIGH ด้วยคาบ แล้วคูณ 100'],
+  ['เมื่อ 011 เปลี่ยนเป็น 100 ในแบบจำลอง สถานะแรกหลัง Q₀ เปลี่ยนคืออะไร',['010','000','111'],0,'Q₀ อยู่ขวาสุดและลดจาก 1 เป็น 0 ก่อน'],
+  ['ถ้าตั้ง Decoder ให้ตรวจ 010 ในช่วง 011 → 100 จะพบอะไร',['ค้างที่ 1 ตลอด','พัลส์ชั่วคราวเมื่อสถานะผ่าน 010','จะไม่ขึ้นเป็น 1 เพราะผลสุดท้ายคือ 100'],1,'Decoder อ่านค่าที่บัสมีจริง ณ เวลานั้น'],
+  ['ในพัลส์ 011 → 100 ถ้า tₚd = 12 ns ต่อสเตจ จะสังเกต 010 กี่ ns',['0 ns','12 ns','36 ns'],1,'010 เริ่มเมื่อ Q₀ เปลี่ยนและจบเมื่อ Q₁ เปลี่ยน'],
+  ['ขณะ 001 เปลี่ยนเป็น 010 ตัวนับทำงานผ่านกี่สเตจในแบบจำลอง',['1','2','3'],1,'Q₀ ลงก่อน ส่วน Q₁ ขึ้นและหยุดการส่งต่อ'],
+  ['N = 4 และ tₚd = 24 ns เวลาคงตัวกรณีเลวร้ายที่สุดเท่าไร',['24 ns','48 ns','96 ns'],2,'ทุกขั้นอาจหน่วงต่อกันสี่ครั้ง'],
+  ['ผลประมาณ fₘₐₓ เมื่อ N = 4 และ tₚd = 24 ns คือเท่าไร',['ประมาณ 10.4 MHz','ประมาณ 24 MHz','ประมาณ 96 MHz'],0,'1/96 ns เท่ากับ 1000/96 MHz'],
+  ['ถ้า tₚd = 12 ns และ Clock ต้องทำงานที่ 10 MHz ค่า MOD สูงสุดตามแบบจำลองคืออะไร',['128','256','512'],1,'คาบ 100 ns รองรับอย่างมาก 8 สเตจ'],
+  ['เมื่อเพิ่ม N โดย tₚd เท่าเดิม fₘₐₓ ตามสมการเปลี่ยนอย่างไร',['เพิ่มขึ้น','เท่าเดิม','ลดลง'],2,'ความถี่แปรผกผันกับเวลาหน่วงรวม'],
+];
+const fields=questions.map(([text,choices],i)=>{
+  const id='q'+(i+1),input=make('select');
+  input.id=id;input.replaceChildren(option('','เลือกคำตอบ'),...choices.map((item,j)=>option(String(j),item)));
+  const label=make('label',(i+1)+'. '+text);label.htmlFor=id;
+  const feedback=make('span');feedback.id=id+'-feedback';feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const box=make('div');box.className='field';box.append(label,input,feedback);byId('questions').append(box);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score=0,missing=0;
+  for (const [i,{input,feedback}] of fields.entries()){
+    const correct=input.value===String(questions[i][2]);
+    score+=Number(correct);missing+=Number(input.value==='');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value===''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',event=>{
+  const field=fields.find(({input})=>input===event.target);
+  if (!field)return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+setupWidth();
+</script>
+</body>
+</html>

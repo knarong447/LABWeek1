@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Gate-Level Design &amp; HDL | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+
+.chart{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:190px}
+.due-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.due-fields label{font-size:.9rem}
+.flag{display:block;font-size:.88rem}.flag[data-pass=true]{color:#75f6cd}.flag[data-pass=false]{color:#ffd58f}
+.snapshot{min-height:65px}.quick-table td,.quick-table th{padding:3px 6px}
+@media(max-width:360px){.due-fields{grid-template-columns:1fr}}
+
+.bits{display:flex;flex-wrap:wrap;gap:7px}.bits .control{min-width:74px}
+.grid-small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid-small .field{align-content:start}
+.sticky-col thead th{min-width:42px}.sticky-col td,.sticky-col th{padding:4px}.sticky-col select{max-width:100%;font:700 .85rem ui-monospace,monospace;color:var(--ink);background:#fff;border:1px solid #9aaabd;border-radius:5px}
+.sticky-col td[data-match=true]{background:#def7ef}.sticky-col td[data-match=false]{background:#ffe5da}
+.legend{display:flex;flex-wrap:wrap;gap:12px}
+#pred-result:empty{display:none}
+
+.signal-pair{display:flex;flex-wrap:wrap;gap:8px}.signal-pair button{min-width:76px}
+.chart canvas{height:178px}.notice{font-size:.9rem;color:var(--muted)}
+#pulse-chart{height:200px}.panel:has(.inputs-top){align-content:start}
+
+.stage-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stage{background:white;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.stage ul{padding-left:18px;margin:4px 0;font-size:.89rem}
+.tag-ok{color:#75f6cd}.tag-error{color:#ffd58f}
+.code-box{margin:0;background:var(--navy);color:#e3f3fa;padding:12px;border-radius:8px;overflow:auto;max-height:370px;font:13px/1.5 ui-monospace,monospace;tab-size:2}
+#hdl-table .control{min-width:42px}button[hidden]{display:none}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell">
+  <div class="brand">LABDigital / สัปดาห์ที่ 10</div>
+  <div class="hero-grid">
+    <div><h1>Gate-Level Design &amp; HDL</h1><p>เปรียบเทียบวงจรเกตสองระดับ ตรวจพาริตี และแปลงตารางความจริงเป็น Verilog</p></div>
+    <div class="hero-note" aria-hidden="true"><code>SOP → NAND–NAND</code><code>POS → NOR–NOR</code><code>Truth table → Verilog</code></div>
+  </div>
+</div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#logic">วงจรสองระดับ</a><a href="#parity">XOR และพาริตี</a><a href="#hdl">Verilog HDL</a><a href="#quiz">แบบทดสอบ</a></nav>
+
+<section class="lab" id="logic" aria-labelledby="logic-title">
+  <h2 id="logic-title"><span class="section-num">01</span>ฟังก์ชันเดียวกันในวงจรเกตสี่แบบ</h2>
+  <p class="intro">ใช้โจทย์ท้ายสไลด์ <code>F(X,Y,Z) = Σm(0, 1, 3, 5, 6, 7)</code> สลับอินพุตและเทียบค่ากลางของแต่ละวงจรกับตารางความจริง</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="network">โครงสร้างเกต</label><select id="network"><option value="nand">NAND–NAND จาก SOP ของ F</option><option value="nor">NOR–NOR จาก POS ของ F</option><option value="aoi">AND–OR–INVERT (AND → NOR)</option><option value="oai">OR–AND–INVERT (OR → NAND)</option></select></div>
+      <div class="inline" id="network-inputs" role="group" aria-label="ค่าอินพุต X Y Z"></div>
+      <output id="network-result" class="readout" aria-live="polite"></output>
+      <div class="stage-strip"><div class="stage"><h3>ระดับแรก</h3><ul id="stage-first"></ul></div><div class="stage"><h3>ระดับสุดท้าย</h3><ul id="stage-final"></ul></div></div>
+      <p id="network-hint" class="hint"></p>
+    </div>
+    <div class="panel stack">
+      <div class="table-wrap"><table class="quick-table" aria-label="ตารางเปรียบเทียบวงจรสี่แบบ"><thead><tr><th scope="col">XYZ</th><th scope="col">F</th><th scope="col">NAND</th><th scope="col">NOR</th><th scope="col">AOI</th><th scope="col">OAI</th></tr></thead><tbody id="network-table"></tbody></table></div>
+      <p class="hint">ค่าอินพุตที่มีเครื่องหมาย ′ เป็นค่ากลับของตัวแปรเดิม หากต้องสร้างจากอินพุตจริงให้แยกอินเวอร์เตอร์ที่อินพุตออกจากการนับสองระดับของวงจรหลัก</p>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="parity" aria-labelledby="parity-title">
+  <h2 id="parity-title"><span class="section-num">02</span>Parity Generator และ Checker</h2>
+  <p class="intro">ตั้งข้อมูล 3 บิต เลือกพาริตีคู่หรือคี่ แล้วลองพลิกบิตที่ฝั่งรับทีละบิต รวมถึงบิตพาริตี</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="parity-mode">เงื่อนไขพาริตี</label><select id="parity-mode"><option value="even">Even parity</option><option value="odd">Odd parity</option></select></div>
+      <div class="inline" id="send-data" role="group" aria-label="บิตข้อมูลต้นทาง"></div>
+      <output id="send-result" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack">
+      <div class="inline" id="received-data" role="group" aria-label="พลิกบิตที่ปลายทาง"></div>
+      <output id="receive-result" class="readout" aria-live="polite"></output>
+      <div class="inline"><button type="button" id="restore-frame" class="control">คืนบิตที่ฝั่งรับ</button></div>
+      <p class="hint">ปุ่มฝั่งรับแสดงค่าที่ปลายทางได้รับ ปุ่มสีเขียวคือบิตที่ถูกพลิกจากต้นฉบับ</p>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="hdl" aria-labelledby="hdl-title">
+  <h2 id="hdl-title"><span class="section-num">03</span>จากตารางความจริงสู่ Verilog</h2>
+  <p class="intro">กดเปลี่ยนค่า F ในแต่ละแถวแล้วดู Verilog ที่สร้างจากตารางเดียวกัน พร้อม Testbench ที่ตรวจครบทั้ง 8 กรณี</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="hdl-preset">ฟังก์ชันเริ่มต้น</label><select id="hdl-preset"><option value="exercise" selected>D(A,B,C) = Σm(0, 2, 4, 6, 7)</option><option value="gate">F(A,B,C) = Σm(0, 1, 3, 5, 6, 7)</option><option value="parity">A XOR B XOR C</option><option value="zero">ค่าคงที่ 0</option></select></div>
+      <div class="field"><label for="hdl-style">รูปแบบ Verilog</label><select id="hdl-style"><option value="udp" selected>User-Defined Primitive (UDP)</option><option value="assign">สมการ · continuous assign</option><option value="structural">โครงสร้าง · gate primitives</option></select></div>
+      <div class="table-wrap"><table class="quick-table" aria-label="ตารางความจริงสำหรับสร้าง Verilog"><thead><tr><th scope="col">m</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">F</th></tr></thead><tbody id="hdl-table"></tbody></table></div>
+      <output id="hdl-summary" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack">
+      <div class="inline"><button id="hdl-design-tab" type="button" class="control" aria-pressed="true">ดูวงจร</button><button id="hdl-test-tab" type="button" class="control" aria-pressed="false">ดู Testbench</button><button id="download-hdl" type="button" class="control">ดาวน์โหลดไฟล์ .v</button></div>
+      <pre class="code-box" tabindex="0" aria-label="โค้ด Verilog"><code id="hdl-code"></code></pre>
+      <p class="hint">เครื่องจำลองบนหน้านี้คำนวณจากตารางความจริง ไฟล์ .v มีทั้งวงจรและ Testbench สำหรับนำไปเปิดในโปรแกรมจำลอง Verilog</p>
+    </div>
+  </div>
+</section>
+
+<form id="quiz"><section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายบท</h2><div class="grid" id="questions"></div></section>
+<section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section></form>
+<footer>อ้างอิงสไลด์สัปดาห์ที่ 10 การออกแบบวงจรดิจิทัลระดับเกตและการจำลองด้วยภาษา HDL</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const make=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const option=(value,text)=>Object.assign(make('option',text),{value});
+const bits3=i=>[(i>>2)&1,(i>>1)&1,i&1];
+const presets={exercise:[0,2,4,6,7],gate:[0,1,3,5,6,7],parity:[1,2,4,7],zero:[]};
+const ops={
+  AND:bits=>Number(bits.every(Boolean)),
+  OR:bits=>Number(bits.some(Boolean)),
+  NAND:bits=>Number(!bits.every(Boolean)),
+  NOR:bits=>Number(!bits.some(Boolean)),
+};
+const networks={
+  nand:{expression:"F = Z + X′Y′ + XY",first:[['N1','NAND',['X′','Y′']],['N2','NAND',['X','Y']],['N3','NAND',['Z','Z']]],last:['F','NAND',['N1','N2','N3']],hint:'แต่ละ NAND ระดับแรกกลับพจน์คูณ แล้ว NAND สุดท้ายรวมเป็น SOP ของ F'},
+  nor:{expression:"F = (X + Y′ + Z)(X′ + Y + Z)",first:[['N1','NOR',['X','Y′','Z']],['N2','NOR',['X′','Y','Z']]],last:['F','NOR',['N1','N2']],hint:'แต่ละ NOR ระดับแรกกลับพจน์บวก แล้ว NOR สุดท้ายคูณเป็น POS ของ F'},
+  aoi:{expression:"F′ = X′YZ′ + XY′Z′",first:[['N1','AND',['X′','Y','Z′']],['N2','AND',['X','Y′','Z′']]],last:['F','NOR',['N1','N2']],hint:'คำนวณ SOP ของ F′ ด้วย AND แล้ว NOR รวมพจน์และกลับผลเป็น F'},
+  oai:{expression:"F′ = (X + Y)(X′ + Y′)Z′",first:[['N1','OR',['X','Y']],['N2','OR',['X′','Y′']]],last:['F','NAND',['N1','N2','Z′']],hint:'คำนวณ POS ของ F′ ด้วย OR แล้ว NAND รวมพจน์และกลับผลเป็น F'},
+};
+function evaluateNetwork(network,bits) {
+  const values={};
+  for (const [i,variable] of [...'XYZ'].entries()){
+    values[variable]=bits[i];values[variable+'′']=1-bits[i];
+  }
+  for (const [label,op,inputs] of [...network.first,network.last]) values[label]=ops[op](inputs.map(input=>values[input]));
+  return values;
+}
+
+function buttonGroup(parent,names,handler){
+  return names.map((name,i)=>{
+    const button=make('button');
+    button.type='button';button.className='control';
+    button.setAttribute('aria-label',name);
+    button.addEventListener('click',()=>handler(i));
+    byId(parent).append(button);
+    return button;
+  });
+}
+function showButtons(buttons,names,bits,pressed=bits){
+  for (const [i,button] of buttons.entries()){
+    button.textContent=names[i]+' = '+bits[i];
+    button.setAttribute('aria-pressed',String(Boolean(pressed[i])));
+  }
+}
+const networkBits=[0,0,0];
+const networkButtons=buttonGroup('network-inputs',[...'XYZ'],i=>{networkBits[i]^=1;renderNetwork();});
+function renderNetwork(){
+  const network=networks[byId('network').value];
+  const signals=evaluateNetwork(network,networkBits);
+  const describe=([label,op,pins])=>label+' = '+op+'('+pins.join(', ')+') = '+signals[label];
+  showButtons(networkButtons,[...'XYZ'],networkBits);
+  byId('network-result').replaceChildren(make('code',network.expression),make('span','อินพุต '+networkBits.join('')+' → F = '+signals.F));
+  byId('stage-first').replaceChildren(...network.first.map(gate=>make('li',describe(gate))));
+  byId('stage-final').replaceChildren(make('li',describe(network.last)));
+  byId('network-hint').textContent=network.hint;
+  byId('network-table').replaceChildren(...Array.from({length:8},(_,i)=>{
+    const bits=bits3(i);
+    const row=make('tr');
+    row.dataset.active=String(bits.join('')===networkBits.join(''));
+    row.append(...[bits.join(''),Number(presets.gate.includes(i)),...Object.values(networks).map(item=>evaluateNetwork(item,bits).F)].map(value=>make('td',value)));
+    return row;
+  }));
+}
+byId('network').addEventListener('change',renderNetwork);
+
+const sendBits=[1,0,1];
+const errorBits=[0,0,0,0];
+const paritySum=word=>word.reduce((left,bit)=>left^bit,0);
+function parityFrame(data,odd,errors){
+  const parityBit=paritySum(data)^Number(odd);
+  const transmit=[...data,parityBit];
+  const received=transmit.map((bit,i)=>bit^errors[i]);
+  return {transmit,received,parityBit,syndrome:paritySum(received)^Number(odd)};
+}
+const sendButtons=buttonGroup('send-data',[...'XYZ'],i=>{sendBits[i]^=1;renderParity();});
+const receiveButtons=buttonGroup('received-data',['พลิกบิต X','พลิกบิต Y','พลิกบิต Z','พลิกบิต P'],i=>{errorBits[i]^=1;renderParity();});
+function renderParity(){
+  const odd=byId('parity-mode').value==='odd';
+  const frame=parityFrame(sendBits,odd,errorBits);
+  showButtons(sendButtons,[...'XYZ'],sendBits);
+  showButtons(receiveButtons,[...'XYZP'],frame.received,errorBits);
+  byId('send-result').replaceChildren(make('code','P = '+sendBits.join(' ⊕ ')+(odd?' ⊕ 1':'')+' = '+frame.parityBit),make('span','เฟรมต้นทาง: '+frame.transmit.join('')));
+  const faults=errorBits.reduce((sum,bit)=>sum+bit,0);
+  const verdict=make('strong',frame.syndrome?'ตรวจพบความผิดพลาด':'ผ่านการตรวจพาริตี');
+  verdict.className=frame.syndrome?'tag-error':'tag-ok';
+  const detail=frame.syndrome?'ระบบระบุว่าพาริตีเปลี่ยน แต่ยังบอกตำแหน่งบิตไม่ได้':faults?'พลิกบิตจำนวนคู่ จึงผ่านการตรวจพาริตีแม้ข้อมูลเปลี่ยน':'ไม่มีบิตถูกพลิกในการทดลองนี้';
+  byId('receive-result').replaceChildren(make('code','เฟรมรับ: '+frame.received.join('')+' · syndrome = '+frame.syndrome),verdict,make('span',detail));
+}
+byId('restore-frame').addEventListener('click',()=>{errorBits.fill(0);renderParity();});
+byId('parity-mode').addEventListener('change',renderParity);
+
+const variables=['A','B','C'];
+let truth=[];
+let showTest=false;
+function verilogModel(values,style){
+  const ones=values.flatMap((bit,i)=>bit?[i]:[]);
+  const selected=ones.map(bits3);
+  if (style==='udp'){
+    const rows=values.map((bit,i)=>'    '+bits3(i).join(' ')+' : '+bit+';');
+    return {name:'logic_udp',code:['primitive logic_udp (F, A, B, C);','  output F;','  input A, B, C;','  table','  // A B C : F',...rows,'  endtable','endprimitive'].join('\n')};
+  }
+  const lines=['module logic_table (output F, input A, B, C);'];
+  if (style==='assign'){
+    const terms=selected.map(bits=>'('+bits.map((bit,j)=>(bit?'':'~')+variables[j]).join(' & ')+')');
+    lines.push('  assign F = '+(terms.join(' | ') || "1'b0")+';');
+  } else if (!ones.length){
+    lines.push("  buf (F, 1'b0);");
+  } else {
+    const complements=variables.filter((_,j)=>selected.some(bits=>bits[j]===0));
+    const nodes=ones.map(index=>'m'+index);
+    lines.push('  wire '+[...complements.map(v=>'n'+v),...nodes].join(', ')+';');
+    for (const v of complements) lines.push('  not (n'+v+', '+v+');');
+    for (const [i,bits] of selected.entries()){
+      const pins=bits.map((bit,j)=>(bit?'':'n')+variables[j]);
+      lines.push('  and ('+nodes[i]+', '+pins.join(', ')+');');
+    }
+    lines.push('  '+(nodes.length===1?'buf':'or')+' (F, '+nodes.join(', ')+');');
+  }
+  lines.push('endmodule');
+  return {name:'logic_table',code:lines.join('\n')};
+}
+function verilogTestbench(values,designName){
+  const lines=[
+    'module tb_logic;',
+    '  reg A, B, C;',
+    '  wire F;',
+    '  integer errors;',
+    '  '+designName+' dut (F, A, B, C);',
+    '',
+    '  task check;',
+    '    input [2:0] stimulus;',
+    '    input expected;',
+    '    begin',
+    '      {A, B, C} = stimulus;',
+    '      #1;',
+    '      if (F !== expected) begin',
+    '        errors = errors + 1;',
+    '        $display("FAIL: ABC=%b F=%b expected=%b", stimulus, F, expected);',
+    '      end',
+    '    end',
+    '  endtask',
+    '',
+    '  initial begin',
+    '    errors = 0;',
+  ];
+  for (const [i,bit] of values.entries()) lines.push("    check(3'b"+bits3(i).join('')+", 1'b"+bit+");");
+  lines.push('    if (errors == 0) $display("PASS: 8 cases");','    else $display("FAIL: %0d errors", errors);','    $finish;','  end','endmodule');
+  return lines.join('\n');
+}
+function renderCode(){
+  const model=verilogModel(truth,byId('hdl-style').value);
+  byId('hdl-code').textContent=showTest?verilogTestbench(truth,model.name):model.code;
+  byId('hdl-design-tab').setAttribute('aria-pressed',String(!showTest));
+  byId('hdl-test-tab').setAttribute('aria-pressed',String(showTest));
+  byId('hdl-summary').textContent='F = Σm('+truth.flatMap((bit,i)=>bit?[i]:[]).join(', ')+') · ตารางความจริง 8 แถว';
+}
+const editButtons=Array.from({length:8},(_,i)=>{
+  const row=make('tr');
+  row.append(...[i,...bits3(i)].map(value=>make('td',value)));
+  const cell=make('td');
+  const button=make('button');
+  button.type='button';button.className='control';
+  button.setAttribute('aria-label','ค่า F ของมินเทอม '+i);
+  button.addEventListener('click',()=>{
+    truth[i]^=1;updateTruthButtons();renderCode();
+  });
+  cell.append(button);row.append(cell);byId('hdl-table').append(row);
+  return button;
+});
+function updateTruthButtons(){
+  for (const [i,button] of editButtons.entries()){
+    button.textContent=truth[i];button.setAttribute('aria-pressed',String(Boolean(truth[i])));
+  }
+}
+function loadTruth(){
+  const ones=presets[byId('hdl-preset').value];
+  truth=Array.from({length:8},(_,i)=>Number(ones.includes(i)));
+  updateTruthButtons();renderCode();
+}
+byId('hdl-preset').addEventListener('change',loadTruth);
+byId('hdl-style').addEventListener('change',renderCode);
+byId('hdl-design-tab').addEventListener('click',()=>{showTest=false;renderCode();});
+byId('hdl-test-tab').addEventListener('click',()=>{showTest=true;renderCode();});
+byId('download-hdl').addEventListener('click',()=>{
+  const model=verilogModel(truth,byId('hdl-style').value);
+  const file=new Blob(['`timescale 1ns/1ps\n\n'+model.code+'\n\n'+verilogTestbench(truth,model.name)+'\n'],{type:'text/plain;charset=utf-8'});
+  const link=make('a');
+  link.href=URL.createObjectURL(file);
+  link.download='week10-'+byId('hdl-style').value+'.v';
+  document.body.append(link);
+  link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+});
+
+const questions=[
+  ['เหตุใด NAND และ NOR จึงเรียกว่าเกตครอบจักรวาล',['ใช้เกตชนิดเดียวสร้าง AND, OR และ NOT ได้','ให้เอาต์พุตเหมือนกันทุกอินพุต','จำสถานะเดิมได้โดยอัตโนมัติ'],0,'ลองต่ออินพุตทั้งสองขาเข้าค่าเดียวกันเพื่อสร้าง NOT'],
+  ['สร้าง NOT จาก NAND หนึ่งตัวได้อย่างไร',['NAND(A,0)','NAND(A,A)','NAND(0,0)'],1,'ให้ทั้งสองขารับ A เหมือนกัน'],
+  ['คู่ใดจับรูปแบบสมการและวงจรหลักได้ถูกต้อง',['SOP → NOR–NOR และ POS → NAND–NAND','SOP → NAND–NAND และ POS → NOR–NOR','SOP และ POS ต้องใช้ XOR เท่านั้น'],1,'พิจารณา De Morgan ระหว่างเกตระดับแรกและระดับสุดท้าย'],
+  ['สำหรับ F = Σm(0, 1, 3, 5, 6, 7) สมการ SOP ที่ลดรูปแล้วคือข้อใด',['Z + X′Y′ + XY','Z′ + X′Y + XY′','Z + X′Y + XY′'],0,'เมื่อ Z = 1 ได้ F = 1 เสมอ และเมื่อ Z = 0 ให้ตรวจว่า X และ Y เท่ากันหรือไม่'],
+  ['F = Σm(0, 1, 3, 5, 6, 7) ให้ F = 0 ที่คู่ดัชนีใด',['2 และ 5','2 และ 4','0 และ 7'],1,'หาสองดัชนีจาก 0 ถึง 7 ที่ไม่อยู่ในรายการ Σm'],
+  ['ถ้าต้องการสร้าง F ด้วย AND–OR–INVERT ควรจัด F′ ให้อยู่ในรูปใดก่อนแทนเกต',['POS','SOP','รูป XOR เท่านั้น'],1,'ส่วน AND–OR คำนวณผลบวกของพจน์คูณก่อนกลับค่า'],
+  ['ถ้าต้องการสร้าง F ด้วย OR–AND–INVERT ควรจัด F′ ให้อยู่ในรูปใด',['POS','SOP','ตารางเฉพาะแถว F = 1'],0,'ส่วน OR–AND คำนวณผลคูณของพจน์บวกก่อนกลับค่า'],
+  ['เมื่อ X = Y = 1 เอาต์พุต XOR และ XNOR ตามลำดับคืออะไร',['1, 0','0, 1','1, 1'],1,'XOR ให้ 1 เมื่ออินพุตต่างกัน และ XNOR เป็นส่วนกลับ'],
+  ['ข้อมูล 101 ต้องใช้บิตพาริตีคู่ P เท่าไร',['0','1','X'],0,'เริ่มจากนับว่าข้อมูลมีบิต 1 เป็นจำนวนคู่หรือคี่'],
+  ['เมื่อพลิกสองบิตในเฟรม พาริตีหนึ่งบิตจะรายงานอะไร',['พบความผิดพลาดทุกครั้ง','ผ่านการตรวจพาริตีแม้เฟรมรับต่างจากต้นฉบับ','บอกตำแหน่งทั้งสองบิต'],1,'XOR เปลี่ยนสถานะกลับสองครั้งจึงได้สถานะเดิม'],
+  ['หน้าที่ของ Testbench คือข้อใด',['ป้อนกรณีทดสอบและเปรียบเทียบเอาต์พุต','แทนข้อมูลด้วยไอซีจริงโดยอัตโนมัติ','ลดพจน์ใน K-map ให้เหลือพจน์เดียว'],0,'มองหาส่วนที่จ่ายอินพุตให้วงจรจำลอง'],
+  ['เมื่อใช้ continuous assignment ใน Verilog คำสั่งที่ใช้คืออะไร',['assign','table','output reg เสมอ'],0,'เป็นรูปแบบอธิบายวงจรด้วยสมการที่คำนวณตามอินพุต'],
+  ['การจำลองลอจิกกับการสังเคราะห์ลอจิกต่างกันอย่างไร',['จำลองเพื่อทดสอบพฤติกรรม ส่วนสังเคราะห์เพื่อสร้างโครงสร้างฮาร์ดแวร์','ทั้งคู่ทำหน้าที่สร้างรูปคลื่นเท่านั้น','สังเคราะห์หมายถึงป้อนข้อมูลให้ Testbench'],0,'เทียบขั้นตอนตรวจสอบกับขั้นตอนแปลงแบบวงจร'],
+  ['combinational UDP ในตัวอย่างต้องวางเอาต์พุตหนึ่งบิตไว้ตรงไหนของรายการพอร์ต',['ลำดับแรก','ลำดับท้าย','ลำดับใดก็ได้'],0,'ดูหัว primitive logic_udp (F, A, B, C)'],
+  ['สำหรับ UDP ของ D(A,B,C) = Σm(0, 2, 4, 6, 7) แถว ABC = 111 ต้องเขียนอย่างไร',['1 1 1 : 0;','1 1 0 : 0;','1 1 1 : 1;'],2,'111 ฐานสองคือดัชนี 7'],
+];
+const fields=questions.map(([text,choices],i)=>{
+  const id='q'+(i+1), input=make('select');
+  input.id=id;
+  input.replaceChildren(option('','เลือกคำตอบ'),...choices.map((text,j)=>option(String(j),text)));
+  const label=make('label',(i+1)+'. '+text);
+  label.htmlFor=id;
+  const feedback=make('span');
+  feedback.id=id+'-feedback';feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const block=make('div');block.className='field';
+  block.append(label,input,feedback);byId('questions').append(block);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score=0,missing=0;
+  for (const [i,{input,feedback}] of fields.entries()){
+    const correct=input.value===String(questions[i][2]);
+    score+=Number(correct);missing+=Number(input.value==='');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value===''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',event=>{
+  const field=fields.find(({input})=>input===event.target);
+  if (!field) return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+renderNetwork();
+renderParity();
+loadTruth();
+</script>
+</body>
+</html>

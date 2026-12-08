@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Digital Logic &amp; ICs | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+.gate-frame{padding:6px 10px;border:1px solid #39516a;background:var(--navy);border-radius:9px}
+canvas{display:block;width:100%;height:120px}
+.hero-signals{display:grid;grid-template-columns:auto 1fr;gap:4px 18px}
+.hero-signals span{color:#dce9f3}.hero-signals code{padding:0}
+.gate-table-wrap{overflow-x:auto}.signal-table td:first-child,.signal-table td:last-child{font-weight:700}
+.map-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.map-grid button{white-space:nowrap;padding:5px 0}.map-grid small{display:block;font:12px ui-monospace,monospace}
+.spaced{margin-top:12px}.field .feedback{display:block}.field .feedback:empty{display:none}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell">
+  <div class="brand">LABDigital / สัปดาห์ที่ 4</div>
+  <div class="hero-grid">
+    <div><h1>Digital Logic &amp; ICs</h1><p>ทดลองสัญลักษณ์เกต ตารางความจริง ลอจิกแบบบวกและแบบลบ และระดับการรวมวงจร</p></div>
+    <div class="hero-note hero-signals" aria-hidden="true"><span>Positive logic</span><code>H = 1 · L = 0</code><span>Negative logic</span><code>H = 0 · L = 1</code></div>
+  </div>
+</div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#gate-lab">จำลองเกต</a><a href="#functions">สร้างฟังก์ชัน</a><a href="#ic-lab">วงจรรวม</a><a href="#test">แบบทดสอบ</a></nav>
+<section id="gate-lab" class="lab" aria-labelledby="gate-title">
+  <h2 id="gate-title"><span class="section-num">01</span>เกตตัวเดิมกับการตีความลอจิกสองแบบ</h2>
+  <p class="intro">เลือกเกตตามชื่อในระบบบวก ตั้งระดับสัญญาณที่ขา A และ B แล้วเปลี่ยนวิธีตีความเพื่อดูว่าค่าลอจิกและชื่อฟังก์ชันเปลี่ยนอย่างไร</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="gate">เกตในระบบบวก</label><select id="gate">
+        <option>AND</option><option>NAND</option><option>OR</option><option>NOR</option><option>XOR</option><option>XNOR</option><option>Buffer</option><option>NOT</option>
+      </select></div>
+      <div class="field"><label for="mode">วิธีตีความ H และ L</label><select id="mode">
+        <option value="positive">Positive logic · H = 1, L = 0</option><option value="negative">Negative logic · H = 0, L = 1</option>
+      </select></div>
+      <div class="inline" role="group" aria-label="สัญญาณที่ขาอินพุต"><button class="control" id="input-a" type="button" aria-label="ขา A ระดับสูง H" aria-pressed="false">A = L</button><button class="control" id="input-b" type="button" aria-label="ขา B ระดับสูง H" aria-pressed="false">B = L</button></div>
+      <div class="gate-frame"><canvas id="gate-diagram" role="img" aria-label="แผนภาพสัญลักษณ์เกตและสัญญาณที่ขา"></canvas></div>
+      <p id="gate-description" class="hint"></p>
+    </div>
+    <div class="panel stack">
+      <output id="reading" class="readout" aria-live="polite"></output>
+      <div class="table-wrap gate-table-wrap"><table class="signal-table" aria-label="ตารางความจริงพร้อมสัญญาณทางกายภาพ"><thead id="signal-head"></thead><tbody id="signal-body"></tbody></table></div>
+      <p class="hint">สลับ Positive/Negative แล้วเปรียบเทียบระดับ H/L ที่ขา Y กับค่าลอจิก Y ในแถวเดิม</p>
+    </div>
+  </div>
+</section>
+
+<section id="functions" class="lab" aria-labelledby="functions-title">
+  <h2 id="functions-title"><span class="section-num">02</span>สร้างฟังก์ชันสองอินพุตจากตารางความจริง</h2>
+  <p class="intro">เลือกเอาต์พุต Y ได้อิสระสำหรับทั้ง 4 แถว เมื่อแต่ละแถวมี 2 ทางเลือก จึงสร้างได้ทั้งหมด 2⁴ = 16 ฟังก์ชัน</p>
+  <div class="grid">
+    <div class="panel"><div id="custom-bits" class="map-grid" role="group" aria-label="เอาต์พุต Y แต่ละแถว"></div><p class="hint spaced">ตัวเลขคู่บนปุ่มคือ A และ B ตามลำดับ กดปุ่มเพื่อสลับค่า Y</p></div>
+    <output id="custom-output" class="readout" aria-live="polite"></output>
+  </div>
+</section>
+
+<section id="ic-lab" class="lab" aria-labelledby="ic-title">
+  <h2 id="ic-title"><span class="section-num">03</span>ระดับการรวมวงจร IC</h2>
+  <p class="intro">เลือกตัวอย่างเพื่อเปรียบเทียบ SSI, MSI, LSI และ VLSI ตามกรอบการสอนในสไลด์</p>
+  <div class="grid">
+    <div class="panel field"><label for="ic">ตัวอย่างวงจร</label><select id="ic">
+      <option value="ssi">ไอซีรวมเกตพื้นฐาน 4 เกต</option>
+      <option value="msi">วงจรถอดรหัส 250 เกตในโจทย์</option>
+      <option value="lsi">ชิปวงจรขนาดระดับหลายพันเกต</option>
+      <option value="vlsi">ชิปประมวลผลระดับหลายล้านเกต</option>
+    </select></div>
+    <output id="ic-output" class="readout" aria-live="polite"></output>
+  </div>
+  <p class="hint spaced">ตัวเลขเป็นตัวอย่างตามกรอบในบทเรียน เส้นแบ่งของแต่ละระดับอาจต่างกันตามแหล่งอ้างอิง</p>
+</section>
+
+<form id="test">
+  <section class="lab" aria-labelledby="quiz-title">
+    <h2 id="quiz-title">แบบทดสอบ</h2>
+    <p class="intro">ทดลองในเครื่องจำลองได้ระหว่างทำแบบทดสอบ ข้อละ 1 คะแนน</p>
+    <div class="grid" id="questions-main"></div>
+    <h3 class="spaced">ทบทวนเลขฐานสอง รหัสข้อมูล และรีจิสเตอร์</h3>
+    <div class="grid" id="questions-review"></div>
+  </section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ">
+    <div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div>
+    <output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output>
+  </section>
+</form>
+<footer>อ้างอิงสไลด์บทที่ 4 พื้นฐานดิจิทัลลอจิกและวงจรรวม</footer>
+</main>
+<script>
+'use strict';
+const byId = id=>document.getElementById(id);
+const pairs = [[0,0],[0,1],[1,0],[1,1]];
+const gates = {
+  AND: {arity:2, shape:'and', bubble:false, eval:(a,b)=>a & b},
+  NAND:{arity:2, shape:'and', bubble:true, eval:(a,b)=>1 - (a & b)},
+  OR:  {arity:2, shape:'or', bubble:false, eval:(a,b)=>a | b},
+  NOR: {arity:2, shape:'or', bubble:true, eval:(a,b)=>1 - (a | b)},
+  XOR: {arity:2, shape:'xor', bubble:false, eval:(a,b)=>a ^ b},
+  XNOR:{arity:2, shape:'xor', bubble:true, eval:(a,b)=>1 - (a ^ b)},
+  Buffer:{arity:1, shape:'triangle', bubble:false, eval:a=>a},
+  NOT: {arity:1, shape:'triangle', bubble:true, eval:a=>1 - a},
+};
+const signatures = {
+  '0000':'ค่าคงที่ 0','0001':'AND','0010':"AB′",'0011':'ส่งผ่าน A',
+  '0100':"A′B",'0101':'ส่งผ่าน B','0110':'XOR','0111':'OR',
+  '1000':'NOR','1001':'XNOR','1010':"B′",'1011':"A + B′",
+  '1100':"A′",'1101':"A′ + B",'1110':'NAND','1111':'ค่าคงที่ 1',
+};
+const chips = {
+  ssi:['SSI · Small-scale integration','รวมเกตพื้นฐานจำนวนไม่มากไว้ในไอซีเดียว'],
+  msi:['MSI · Medium-scale integration','ในโจทย์ 250 เกตอยู่ในช่วง MSI ตามที่สไลด์ใช้สำหรับวงจรเฉพาะหน้าที่ เช่น Decoder'],
+  lsi:['LSI · Large-scale integration','ตัวอย่างกรอบของสไลด์เป็นไอซีที่รวมวงจรระดับหลักพันเกต'],
+  vlsi:['VLSI · Very large-scale integration','ตัวอย่างกรอบของสไลด์เป็นการรวมวงจรจำนวนมากระดับหลายล้านเกตบนชิปเดียว'],
+};
+
+const physicalLabel = level=>level ? 'H' : 'L';
+const interpretation = (level,negative)=>negative ? level ^ 1 : level;
+const evaluate = (gate,a,b,negative)=>interpretation(gate.eval(interpretation(a,negative),interpretation(b,negative)),negative);
+function gateName(gate,negative) {
+  if (gate.arity === 1) return evaluate(gate,0,0,negative) ? 'NOT' : 'Buffer';
+  return signatures[pairs.map(([a,b])=>evaluate(gate,a,b,negative)).join('')];
+}
+let physicalInputs = [0,0];
+
+function drawGate(gate,physicalOutput) {
+  const canvas = byId('gate-diagram');
+  const {width,height} = canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext('2d');
+  const scale = Math.min(width / 250,height / 112);
+  ctx.setTransform(ratio * scale,0,0,ratio * scale,ratio * (width - 250 * scale) / 2,ratio * (height - 112 * scale) / 2);
+  ctx.lineWidth = 2;
+  ctx.font = '13px ui-monospace, monospace';
+  const unary = gate.arity === 1;
+  const pinPositions = unary ? [56] : [42,70];
+  for (const [i,y] of pinPositions.entries()) {
+    const x = gate.shape === 'or' ? 99 : 91;
+    ctx.strokeStyle = physicalInputs[i] ? '#75f6cd' : '#9db6cf';
+    ctx.beginPath(); ctx.moveTo(47,y); ctx.lineTo(x,y); ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.fillText((i ? 'B ' : 'A ') + physicalLabel(physicalInputs[i]),7,y + 4);
+  }
+  ctx.strokeStyle = '#e4f4ff';
+  ctx.fillStyle = '#203850';
+  ctx.beginPath();
+  if (gate.shape === 'triangle') {
+    ctx.moveTo(91,29); ctx.lineTo(154,56); ctx.lineTo(91,83);
+  } else if (gate.shape === 'and') {
+    ctx.moveTo(91,26); ctx.lineTo(124,26);
+    ctx.bezierCurveTo(165,26,165,86,124,86); ctx.lineTo(91,86);
+  } else {
+    ctx.moveTo(91,26);
+    ctx.quadraticCurveTo(135,26,154,56);
+    ctx.quadraticCurveTo(135,86,91,86);
+    ctx.quadraticCurveTo(110,56,91,26);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (gate.shape === 'xor') {
+    ctx.beginPath(); ctx.moveTo(82,26); ctx.quadraticCurveTo(101,56,82,86); ctx.stroke();
+  }
+  if (gate.bubble) {
+    ctx.beginPath(); ctx.arc(160,56,6,0,2 * Math.PI); ctx.fill(); ctx.stroke();
+  }
+  ctx.strokeStyle = physicalOutput ? '#75f6cd' : '#9db6cf';
+  ctx.beginPath(); ctx.moveTo(gate.bubble ? 166 : 154,56); ctx.lineTo(201,56); ctx.stroke();
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.fillText('Y ' + physicalLabel(physicalOutput),207,60);
+}
+function cell(tag,text) {
+  const element=document.createElement(tag);
+  element.textContent=text;
+  return element;
+}
+
+function renderGate() {
+  const name = byId('gate').value;
+  const gate = gates[name];
+  const negative = byId('mode').value === 'negative';
+  const unary = gate.arity === 1;
+  const physicalY = gate.eval(...physicalInputs);
+  const shownInputs = physicalInputs.slice(0,gate.arity);
+  for (const [i,id] of ['input-a','input-b'].entries()) {
+    byId(id).disabled = unary && i === 1;
+    byId(id).textContent = (i ? 'B' : 'A') + ' = ' + physicalLabel(physicalInputs[i]);
+    byId(id).setAttribute('aria-pressed',String(physicalInputs[i] === 1));
+  }
+  const shownName = gateName(gate,negative);
+  const logicInputs = shownInputs.map((level,i)=>(i ? 'B' : 'A') + ' = ' + interpretation(level,negative));
+  byId('reading').textContent = 'ฟังก์ชันที่อ่านได้: ' + shownName + ' · ลอจิก ' + logicInputs.join(', ') + ' → Y = ' + interpretation(physicalY,negative) + ' (ขา Y = ' + physicalLabel(physicalY) + ')';
+  byId('gate-description').textContent = gate.bubble ? 'วงกลมเล็กที่ขาออกแสดงการกลับค่า' : unary ? 'เกต Buffer ส่งผ่านค่าของขา A' : 'เกตใช้ขาอินพุต A และ B';
+  byId('gate-diagram').setAttribute('aria-label','สัญลักษณ์ ' + name + (gate.bubble ? ' มีวงกลมกลับค่าที่ขาออก' : '') + ' · ขาออก ' + physicalLabel(physicalY));
+  drawGate(gate,physicalY);
+
+  const head = document.createElement('tr');
+  const labels = unary ? ['ขา A','ขา Y','ลอจิก A','ลอจิก Y'] : ['ขา A','ขา B','ขา Y','ลอจิก A','ลอจิก B','ลอจิก Y'];
+  for (const label of labels) {
+    const th = cell('th',label);
+    th.scope = 'col';
+    head.append(th);
+  }
+  byId('signal-head').replaceChildren(head);
+  const inputs = unary ? [[0],[1]] : pairs;
+  const rows = inputs.map(levels=>{
+    const outputs = [...levels,gate.eval(...levels)];
+    const row = document.createElement('tr');
+    row.dataset.active = String(levels.every((n,i)=>n === physicalInputs[i]));
+    for (const value of [...outputs.map(physicalLabel),...outputs.map(n=>interpretation(n,negative))]) row.append(cell('td',value));
+    return row;
+  });
+  byId('signal-body').replaceChildren(...rows);
+}
+
+let custom = [0,0,0,1];
+const customControls = pairs.map(([a,b],i)=>{
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'control';
+  button.setAttribute('aria-label','เอาต์พุต Y เมื่อ A = ' + a + ' และ B = ' + b);
+  button.addEventListener('click',()=>{custom[i] ^= 1;renderCustom();});
+  byId('custom-bits').append(button);
+  return button;
+});
+function renderCustom() {
+  for (const [i,button] of customControls.entries()) {
+    button.replaceChildren(cell('small',pairs[i].join(' ')),document.createTextNode('Y = ' + custom[i]));
+    button.setAttribute('aria-pressed',String(custom[i] === 1));
+  }
+  byId('custom-output').textContent = 'เอาต์พุตเรียงตาม 00, 01, 10, 11: ' + custom.join(' ') + ' → ' + signatures[custom.join('')];
+}
+function renderChip() {
+  const [name,description] = chips[byId('ic').value];
+  byId('ic-output').replaceChildren(cell('strong',name),cell('span',description));
+}
+
+const questions = [
+  ['เกตใดให้ Y = 1 เมื่ออินพุตสองตัวต่างกัน', ['OR','XOR','XNOR','AND'],1,'XOR สนใจว่าค่าอินพุตทั้งสองต่างกันหรือไม่'],
+  ['วงกลมเล็ก (Bubble) ที่ขาออกสื่อถึงอะไร', ['ส่งผ่านค่าเดิม','รวมสัญญาณด้วย OR','กลับค่าลอจิก','เก็บค่าขาออก'],2,'เปรียบเทียบ AND กับ NAND'],
+  ['วงจรใดเหมาะสำหรับคงค่าลอจิกเดิมและช่วยขับโหลด', ['NOT','Buffer','NAND','XNOR'],1,'มองหาเกตหนึ่งอินพุตที่ Y เท่ากับ A'],
+  ['ชิปที่เป็น AND ในระบบบวกจะอ่านเป็นฟังก์ชันใดในระบบลบ เมื่อเปลี่ยนการตีความทั้งขาเข้าและขาออก', ['NOR','OR','AND','NOT'],1,'กลับการตีความทั้งสองด้านตาม De Morgan'],
+  ['Decoder 250 เกตอยู่ระดับใดตามกรอบในสไลด์', ['SSI','MSI','LSI','VLSI'],1,'เทียบตัวอย่าง Decoder ในส่วนระดับการรวมวงจร'],
+  ['เกตใดให้ Y = 1 เมื่ออินพุตทั้งสองเท่ากัน', ['XNOR','XOR','NAND','OR'],0,'เปรียบเทียบแถว 00 และ 11'],
+  ['NOR ให้ Y = 1 เมื่ออินพุตชุดใด', ['01','11','10','00'],3,'NOR เป็นส่วนเติมเต็มของ OR'],
+  ['ลำดับผล Y ของ NAND สำหรับ AB = 00, 01, 10, 11 คืออะไร', ['0001','1110','0111','1000'],1,'หาผลของ AND ทั้งสี่แถวก่อน แล้วกลับค่า'],
+  ['ฟังก์ชันบูลีนสองอินพุตซึ่งมีขาออกหนึ่งบิต มีกี่แบบ', ['4','8','16','32'],2,'ตารางมี 4 แถว และแต่ละแถวเลือกผลได้ 2 แบบ'],
+  ['ระบบลบตีความสัญญาณ H เป็นค่าใด', ['1','0','ขึ้นอยู่กับชนิดเกต','ขึ้นอยู่กับค่า B'],1,'ใช้การจับคู่ H = 0 และ L = 1'],
+  ['ในระบบบวก เมื่อ A = H และ B = L ขา Y ของเกต XNOR เป็นระดับใด', ['H','L','สลับ H/L ต่อเนื่อง','ต้องดูค่าก่อนหน้า'],1,'แปลงระดับขาเข้าเป็นลอจิก แล้วตรวจว่า A และ B เท่ากันหรือไม่'],
+  ['ค่า 1111 1011 ในรูป 2’s Complement ขนาด 8 บิตเท่ากับข้อใด', ['−4','−5','5','251'],1,'บิตซ้ายสุดเป็น 1 ให้กลับบิตแล้วบวก 1 เพื่อหาขนาดของค่าลบ'],
+  ['รหัส BCD และ Excess-3 ของเลข 7 ตามลำดับคือข้อใด', ['0111 และ 1010','1010 และ 0111','0111 และ 1000','1110 และ 1010'],0,'BCD เขียนค่า 7 โดยตรง ส่วน Excess-3 ให้บวก 3 ก่อนเข้ารหัส'],
+  ['ข้อใดจับคู่คุณสมบัติของ Gray Code และ ASCII ได้ถูกต้อง', ['Gray ใช้แทนตัวอักษร และ ASCII ใช้ตรวจพาริตี','Gray แบบมาตรฐานเปลี่ยนทีละหนึ่งบิตระหว่างค่าที่ติดกัน และ ASCII ใช้แทนตัวอักษร','Gray กับ ASCII ใช้แทนเลขฐานสิบทีละหลัก','Gray เปลี่ยนทุกบิต และ ASCII ใช้แทนแรงดัน'],1,'นึกถึง Gray สำหรับตำแหน่งที่ติดกัน และ ASCII สำหรับข้อมูลข้อความ'],
+  ['รีจิสเตอร์ขนาด 8 บิตเก็บอะไรได้ในขณะหนึ่ง', ['สถานะ 8 บิต','ค่าของอินพุตเพียง 1 บิต','ค่าฐานสิบแปดหลักเสมอ','ตารางความจริงของทุกเกต'],0,'ความกว้างของรีจิสเตอร์ระบุจำนวนบิตที่เก็บได้พร้อมกัน'],
+];
+const fields = questions.map(([text,options],i)=>{
+  const block = document.createElement('div');
+  block.className = 'field';
+  const id = 'q' + (i + 1);
+  const label = cell('label',(i + 1) + '. ' + text);
+  label.htmlFor = id;
+  const select = document.createElement('select');
+  select.id = id;
+  const first = cell('option','เลือกคำตอบ');
+  first.value = '';
+  select.append(first);
+  for (const [j,option] of options.entries()) {
+    const item = cell('option',option);
+    item.value = String(j);
+    select.append(item);
+  }
+  const feedback = cell('span','');
+  feedback.id = id + '-feedback';
+  feedback.className = 'feedback';
+  select.setAttribute('aria-describedby',feedback.id);
+  block.append(label,select,feedback);
+  byId(i < 11 ? 'questions-main' : 'questions-review').append(block);
+  return {select,feedback};
+});
+
+byId('test').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score = 0;
+  let incomplete = 0;
+  for (const [i,{select,feedback}] of fields.entries()) {
+    const correct = select.value === String(questions[i][2]);
+    const missing = select.value === '';
+    score += Number(correct);
+    incomplete += Number(missing);
+    feedback.dataset.state = correct ? 'correct' : 'wrong';
+    feedback.textContent = correct ? 'ถูกต้อง' : missing ? 'กรุณาเลือกคำตอบ' : 'ลองอีกครั้ง — ' + questions[i][3];
+  }
+  byId('score').textContent = 'คะแนน ' + score + ' / ' + questions.length + (incomplete ? ' · ยังตอบไม่ครบ ' + incomplete + ' ข้อ' : '');
+});
+byId('test').addEventListener('change',event=>{
+  const field = fields.find(item=>item.select === event.target);
+  if (!field) return;
+  field.feedback.textContent = '';
+  byId('score').textContent = 'กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('test').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>feedback.textContent = '');
+  byId('score').textContent = 'คะแนนยังไม่ถูกคำนวณ';
+});
+for (const [i,id] of ['input-a','input-b'].entries()) byId(id).addEventListener('click',()=>{
+  physicalInputs[i] ^= 1;
+  renderGate();
+});
+for (const id of ['gate','mode']) byId(id).addEventListener('change',renderGate);
+byId('ic').addEventListener('change',renderChip);
+window.addEventListener('resize',renderGate);
+renderGate();
+renderCustom();
+renderChip();
+</script>
+</body>
+</html>

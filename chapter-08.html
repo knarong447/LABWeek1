@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Clocked Flip-Flops &amp; Timing | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+
+.chart{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:190px}
+.due-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.due-fields label{font-size:.9rem}
+.flag{display:block;font-size:.88rem}.flag[data-pass=true]{color:#75f6cd}.flag[data-pass=false]{color:#ffd58f}
+.snapshot{min-height:65px}.quick-table td,.quick-table th{padding:3px 6px}
+@media(max-width:360px){.due-fields{grid-template-columns:1fr}}
+
+.bits{display:flex;flex-wrap:wrap;gap:7px}.bits .control{min-width:74px}
+.grid-small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid-small .field{align-content:start}
+.sticky-col thead th{min-width:42px}.sticky-col td,.sticky-col th{padding:4px}.sticky-col select{max-width:100%;font:700 .85rem ui-monospace,monospace;color:var(--ink);background:#fff;border:1px solid #9aaabd;border-radius:5px}
+.sticky-col td[data-match=true]{background:#def7ef}.sticky-col td[data-match=false]{background:#ffe5da}
+.legend{display:flex;flex-wrap:wrap;gap:12px}
+#pred-result:empty{display:none}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell">
+  <div class="brand">LABDigital / สัปดาห์ที่ 8</div>
+  <div class="hero-grid">
+    <div><h1>Clocked Flip-Flops &amp; Timing</h1><p>ทำนายรูปคลื่น Q ทดลองถ่ายโอนข้อมูลแบบขนาน และคำนวณข้อจำกัดด้านเวลาของวงจร</p></div>
+    <div class="hero-note" aria-hidden="true"><code>S-R · J-K · D</code><code>Register X → Y</code><code>Setup · Hold · fₘₐₓ</code></div>
+  </div>
+</div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#waveform">แผนภาพเวลา</a><a href="#transfer">ถ่ายโอนพร้อมกัน</a><a href="#budget">วิเคราะห์เวลา</a><a href="#quiz">แบบทดสอบ</a></nav>
+<section class="lab" id="waveform" aria-labelledby="wave-title">
+  <h2 id="wave-title"><span class="section-num">01</span>ทำนาย Q ทีละขอบ Clock</h2>
+  <p class="intro">กำหนดอินพุตที่ขอบขาขึ้นแต่ละครั้ง แล้วทำนาย Q หลังขอบ กราฟแสดงรูปคลื่นที่คุณตอบก่อนกดตรวจ</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="grid-small">
+        <div class="field"><label for="device">ชนิด Flip-Flop</label><select id="device"><option value="sr" selected>S-R</option><option value="jk">J-K</option><option value="d">D</option></select></div>
+        <div class="field"><label for="initial">Q ก่อนขอบแรก</label><select id="initial"><option value="0">0</option><option value="1">1</option></select></div>
+      </div>
+      <div class="table-wrap"><table class="sticky-col" aria-label="ตั้งอินพุตและคาดการณ์ Q รายขอบ"><thead><tr><th scope="col">ขอบ</th><th scope="col" id="signal-label">S, R</th><th scope="col">Q ที่ทำนาย</th></tr></thead><tbody id="wave-table"></tbody></table></div>
+      <div class="inline"><button id="check-wave" class="primary" type="button">ตรวจรูปคลื่น</button><button id="reveal-wave" class="control" type="button" aria-pressed="false">แสดง Q อ้างอิง</button></div>
+      <output id="pred-result" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack">
+      <div class="chart"><canvas id="wave-chart" role="img" aria-label="รูปคลื่นข้อมูล Clock และ Q ที่ผู้เรียนทำนาย"></canvas></div>
+      <p id="wave-note" class="hint">เส้นสีส้มแทนค่า X หรือช่องที่ยังไม่ได้ตอบ การทดลองส่วนนี้ถือว่าข้อกำหนด Setup/Hold ผ่าน</p>
+      <div class="table-wrap"><table class="quick-table" aria-label="ตารางกติกาของฟลิปฟลอป"><thead><tr><th scope="col">อินพุตที่ขอบ ↑</th><th scope="col">Q ถัดไป</th></tr></thead><tbody id="device-rules"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="transfer" aria-labelledby="transfer-title">
+  <h2 id="transfer-title"><span class="section-num">02</span>ถ่ายโอนข้อมูลขนาน 3 บิต</h2>
+  <p class="intro">เปลี่ยนบิตในรีจิสเตอร์ต้นทาง X แล้วขยับระดับ Transfer CLK ทีละครั้ง รีจิสเตอร์ปลายทาง Y ใช้ D Flip-Flop สามตัวที่รับขอบเดียวกัน</p>
+  <div class="grid">
+    <div class="panel stack">
+      <h3>รีจิสเตอร์ X</h3><div class="bits" id="source-bits" role="group" aria-label="ข้อมูลรีจิสเตอร์ต้นทาง"></div>
+      <div class="inline"><button id="transfer-clock" class="control" type="button" aria-label="ระดับ Transfer Clock สูง" aria-pressed="false">CLK = 0</button><button id="transfer-reset" class="control" type="button">เริ่มใหม่</button></div>
+      <output id="transfer-status" class="readout snapshot" aria-live="polite"></output>
+    </div>
+    <div class="panel stack">
+      <h3>ประวัติการถ่ายโอน</h3>
+      <div class="table-wrap"><table class="quick-table" aria-label="ประวัติเหตุการณ์ของรีจิสเตอร์"><thead><tr><th scope="col">เหตุการณ์</th><th scope="col">CLK</th><th scope="col">X</th><th scope="col">Y</th></tr></thead><tbody id="transfer-history"></tbody></table></div>
+    </div>
+  </div>
+</section>
+<section class="lab" id="budget" aria-labelledby="budget-title">
+  <h2 id="budget-title"><span class="section-num">03</span>ข้อจำกัดด้านความเร็วและ Hold</h2>
+  <p class="intro">วิเคราะห์เส้นทางจาก Flip-Flop ต้นทางไปยัง Flip-Flop ปลายทาง ใช้ขอบขาขึ้นร่วมกันและสมมติว่า Clock skew กับ jitter เป็นศูนย์</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="due-fields">
+        <div class="field"><label for="clk-max">Clock-to-Q สูงสุด (ns)</label><input id="clk-max" type="number" min="0" max="1000" step="1" value="8"></div>
+        <div class="field"><label for="clk-min">Clock-to-Q ต่ำสุด (ns)</label><input id="clk-min" type="number" min="0" max="1000" step="1" value="2"></div>
+        <div class="field"><label for="path-max">หน่วงลอจิกสูงสุด (ns)</label><input id="path-max" type="number" min="0" max="1000" step="1" value="12"></div>
+        <div class="field"><label for="path-min">หน่วงลอจิกต่ำสุด (ns)</label><input id="path-min" type="number" min="0" max="1000" step="1" value="3"></div>
+        <div class="field"><label for="setup">Setup ปลายทาง (ns)</label><input id="setup" type="number" min="0" max="1000" step="1" value="5"></div>
+        <div class="field"><label for="hold">Hold ปลายทาง (ns)</label><input id="hold" type="number" min="0" max="1000" step="1" value="4"></div>
+        <div class="field"><label for="period">คาบ Clock ที่ทดลอง (ns)</label><input id="period" type="number" min="1" max="5000" step="1" value="25"></div>
+      </div>
+      <div class="inline"><button id="fail-setup" class="control" type="button">ลองผิด Setup</button><button id="fail-hold" class="control" type="button">ลองผิด Hold</button><button id="pass-both" class="control" type="button">ลองผ่านทั้งคู่</button></div>
+    </div>
+    <div class="panel stack">
+      <output id="budget-result" class="readout" aria-live="polite"></output>
+      <p class="hint">คาบขั้นต่ำจากเงื่อนไข Setup = Clock-to-Q สูงสุด + หน่วงลอจิกสูงสุด + Setup</p>
+      <p class="hint">Hold ผ่านเมื่อ Clock-to-Q ต่ำสุด + หน่วงลอจิกต่ำสุด ≥ Hold ปลายทาง</p>
+      <p class="hint">หากผิด Setup/Hold ผลการรับข้อมูลอาจไม่แน่นอน ค่าเวลาในกิจกรรมเป็นค่าจำลอง</p>
+    </div>
+  </div>
+</section>
+<form id="quiz">
+  <section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายบท</h2><div id="questions" class="grid"></div></section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section>
+</form>
+<footer>อ้างอิงสไลด์สัปดาห์ที่ 8 Clocked Flip-Flops and Timing Considerations</footer>
+</main>
+<script>
+'use strict';
+const byId = id=>document.getElementById(id);
+const make = (tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const option = (value,label)=>Object.assign(make('option',label),{value});
+function draw(id,lanes,domain,ticks,edgeTimes) {
+  const canvas=byId(id);
+  const {width,height}=canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const scale=window.devicePixelRatio || 1;
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  const left=65, right=width-19, top=10, bottom=height-24;
+  const x=t=>left+(right-left)*(t-domain[0])/(domain[1]-domain[0]);
+  if (edgeTimes) {
+    ctx.fillStyle='#90e6ff2a';
+    for (const edge of edgeTimes) ctx.fillRect(x(edge)-1,top,2,bottom-top);
+  }
+  ctx.font='11px system-ui';
+  for (const [time,label] of ticks) {
+    ctx.strokeStyle=edgeTimes?.includes(time) ? '#d3edff' : '#405671';
+    ctx.beginPath();ctx.moveTo(x(time),top);ctx.lineTo(x(time),bottom);ctx.stroke();
+    ctx.fillStyle='#dce9f3';ctx.textAlign='center';
+    ctx.fillText(label,x(time),height-5);
+  }
+  const size=(bottom-top)/lanes.length;
+  for (const [lane,[name,events]] of lanes.entries()) {
+    const y=bit=>top+size*(lane+(bit === 'X' ? .48 : bit ? .19 : .77));
+    ctx.textAlign='left';ctx.fillStyle='#dce9f3';ctx.fillText(name,1,y(0));
+    for (const [i,[time,bit]] of events.entries()) {
+      const end = events[i+1] ?? [domain[1],bit];
+      ctx.strokeStyle = bit === 'X' ? '#ffca80' : lane === 0 ? '#91e4ff' : '#75f6cd';
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x(time),y(bit));ctx.lineTo(x(end[0]),y(bit));
+      ctx.lineTo(x(end[0]),y(end[1]));ctx.stroke();
+    }
+  }
+}
+
+const specs = {
+  sr:{pins:['S','R'],inputs:['10','00','01','11','00','10'],rules:[['00','เก็บสถานะ'],['10','Set เป็น 1'],['01','Reset เป็น 0'],['11','สถานะต้องห้าม → X']]},
+  jk:{pins:['J','K'],inputs:['10','11','11','00','01','11'],rules:[['00','เก็บสถานะ'],['10','Set เป็น 1'],['01','Reset เป็น 0'],['11','สลับ Q']]},
+  d:{pins:['D'],inputs:['1','0','1','1','0','1'],rules:[['0','เก็บค่าใหม่เป็น 0'],['1','เก็บค่าใหม่เป็น 1']]},
+};
+let data = [];
+let guesses = [];
+let graded = false;
+let showing = false;
+let guessCells = [];
+function nextQ(mode,word,previous) {
+  if (mode === 'd') return word;
+  switch (word) {
+    case '00': return previous;
+    case '10': return '1';
+    case '01': return '0';
+    case '11': return mode === 'sr' || previous === 'X' ? 'X' : previous === '1' ? '0' : '1';
+  }
+}
+function buildSequence(mode,inputs,initial) {
+  let q = initial;
+  return inputs.map(word=>{q=nextQ(mode,word,q);return q;});
+}
+
+function waveChart() {
+  const mode = byId('device').value;
+  const initial = byId('initial').value;
+  const edges = data.map((_,i)=>i*2+1);
+  const inputLanes = specs[mode].pins.map((name,p)=>[name, data.map((word,i)=>[2*i,Number(word[p])])]);
+  const clock = [[0,0],...edges.flatMap(edge=>[[edge,1],[edge+1,0]])];
+  const qLane = results=>[[0,Number(initial)],...edges.map((edge,i)=>[edge,results[i] === '0' || results[i] === '1' ? Number(results[i]) : 'X'])];
+  const lanes = [...inputLanes,['CLK',clock],['Q ที่ตอบ',qLane(guesses)]];
+  if (showing) lanes.push(['Q อ้างอิง',qLane(buildSequence(mode,data,initial))]);
+  draw('wave-chart',lanes,[0,data.length*2+1],edges.map((edge,i)=>[edge,'↑'+(i+1)]),edges);
+  byId('wave-chart').setAttribute('aria-label','แผนภาพ '+mode.toUpperCase()+' · Q ที่ตอบ '+guesses.map(guess=>guess || 'ยังไม่ตอบ').join(', ')+(showing?' · Q อ้างอิง '+buildSequence(mode,data,initial).join(', '):''));
+}
+function waveResults() {
+  const initial = byId('initial').value;
+  const correct = buildSequence(byId('device').value,data,initial);
+  let score=0, missing=0;
+  for (const [i,td] of guessCells.entries()) {
+    const guess = guesses[i];
+    if (guess === correct[i]) score++;
+    if (guess === '') missing++;
+    td.dataset.match = graded && guess !== '' ? String(guess === correct[i]) : '';
+  }
+  const lines = [];
+  if (graded) lines.push(make('span','ทำนายถูก '+score+' / '+correct.length+' ขอบ'+(missing?' · ยังไม่ตอบ '+missing+' ขอบ':'')));
+  if (showing) lines.push(make('code','Q อ้างอิง: '+correct.join(' → ')));
+  byId('pred-result').replaceChildren(...lines);
+  waveChart();
+}
+function initializeWave() {
+  const spec = specs[byId('device').value];
+  data = [...spec.inputs];
+  guesses = data.map(()=>'');
+  graded = false;
+  showing = false;
+  byId('signal-label').textContent=spec.pins.join(', ');
+  byId('reveal-wave').textContent='แสดง Q อ้างอิง';
+  byId('reveal-wave').setAttribute('aria-pressed','false');
+  guessCells = [];
+  byId('wave-table').replaceChildren(...data.map((word,i)=>{
+    const row=make('tr');
+    const index=make('th',i+1);
+    index.scope='row';
+    const signal=make('select');
+    signal.setAttribute('aria-label','อินพุตขอบที่ '+(i+1));
+    signal.append(...(spec.pins.length === 1 ? ['0','1'] : ['00','01','10','11']).map(bit=>option(bit,bit)));
+    signal.value=word;
+    signal.addEventListener('change',()=>{data[i]=signal.value;graded=false;waveResults();});
+    const answer=make('select');
+    answer.setAttribute('aria-label','Q ที่ทำนายหลังขอบที่ '+(i+1));
+    answer.append(option('','–'),...['0','1','X'].map(bit=>option(bit,bit)));
+    answer.addEventListener('change',()=>{guesses[i]=answer.value;graded=false;waveResults();});
+    const dataCell=make('td');
+    dataCell.append(signal);
+    const guessCell=make('td');
+    guessCell.append(answer);
+    guessCells.push(guessCell);
+    row.append(index,dataCell,guessCell);
+    return row;
+  }));
+  byId('device-rules').replaceChildren(...spec.rules.map(rule=>{
+    const row=make('tr');row.append(...rule.map(text=>make('td',text)));return row;
+  }));
+  waveResults();
+}
+byId('device').addEventListener('change',initializeWave);
+byId('initial').addEventListener('change',()=>{graded=false;waveResults();});
+byId('check-wave').addEventListener('click',()=>{graded=true;waveResults();});
+byId('reveal-wave').addEventListener('click',()=>{
+  showing=!showing;
+  byId('reveal-wave').setAttribute('aria-pressed',String(showing));
+  byId('reveal-wave').textContent=showing?'ซ่อน Q อ้างอิง':'แสดง Q อ้างอิง';
+  waveResults();
+});
+
+let sourceBits, destinationBits, transferClock, transferLog;
+function capture(destination,source,oldClock,newClock) {
+  return oldClock === 0 && newClock === 1 ? [...source] : destination;
+}
+const sourceButtons = [2,1,0].map((position,i)=>{
+  const button=make('button');
+  button.type='button';
+  button.className='control';
+  button.setAttribute('aria-label','บิต X'+position);
+  button.addEventListener('click',()=>{
+    sourceBits[i] ^= 1;
+    renderTransfer('เปลี่ยน X'+position);
+  });
+  byId('source-bits').append(button);
+  return button;
+});
+function renderTransfer(event) {
+  const x=sourceBits.join('');
+  const y=destinationBits.join('');
+  for (const [i,button] of sourceButtons.entries()) {
+    button.textContent='X'+(2-i)+' = '+sourceBits[i];
+    button.setAttribute('aria-pressed',String(Boolean(sourceBits[i])));
+  }
+  byId('transfer-clock').textContent='CLK = '+transferClock;
+  byId('transfer-clock').setAttribute('aria-pressed',String(Boolean(transferClock)));
+  byId('transfer-status').textContent='X = '+x+' · Y = '+y+' · '+event;
+  transferLog = [[event,transferClock,x,y],...transferLog].slice(0,8);
+  byId('transfer-history').replaceChildren(...transferLog.map((values,i)=>{
+    const row=make('tr');row.dataset.active=String(i===0);
+    row.append(...values.map(value=>make('td',value)));
+    return row;
+  }));
+}
+function resetTransfer() {
+  sourceBits=[1,0,1];
+  destinationBits=[0,0,0];
+  transferClock=0;
+  transferLog=[];
+  renderTransfer('เริ่มต้น');
+}
+byId('transfer-reset').addEventListener('click',resetTransfer);
+byId('transfer-clock').addEventListener('click',()=>{
+  const previous=transferClock;
+  transferClock ^= 1;
+  destinationBits=capture(destinationBits,sourceBits,previous,transferClock);
+  renderTransfer(transferClock?'ขอบขาขึ้น · รับทั้งสามบิต':'ขอบขาลง · Y เก็บค่าเดิม');
+});
+
+const budgetIds=['clk-max','clk-min','path-max','path-min','setup','hold','period'];
+function budget(clkMax,clkMin,pathMax,pathMin,setup,hold,period) {
+  const minimum = clkMax+pathMax+setup;
+  return {minimum,frequency:minimum ? 1000/minimum : null,setupSlack:period-minimum,holdSlack:clkMin+pathMin-hold};
+}
+function renderBudget() {
+  const values=budgetIds.map(id=>byId(id).valueAsNumber);
+  const output=byId('budget-result');
+  if (values.some((n,i)=>!Number.isInteger(n)||n < (i===6?1:0)||n > (i===6?5000:1000))) {
+    output.textContent='กรอกจำนวนเต็มตามช่วง คาบ 1–5000 ns และค่าเวลาอื่น 0–1000 ns';
+    return;
+  }
+  const [clkMax,clkMin,pathMax,pathMin]=values;
+  if (clkMin>clkMax || pathMin>pathMax) {
+    output.textContent='ค่าหน่วงต่ำสุดต้องไม่เกินค่าสูงสุดของรายการเดียวกัน';
+    return;
+  }
+  const result=budget(...values);
+  const line=(label,value)=>{
+    const ok = value >= 0;
+    const entry=make('span',label+': '+value+' ns · '+(ok?'ผ่าน':'ไม่ผ่าน'));
+    entry.className='flag';
+    entry.dataset.pass=String(ok);
+    return entry;
+  };
+  output.replaceChildren(
+    make('code','Tmin (Setup) = '+result.minimum+' ns'),
+    make('span',result.frequency === null?'คาบขั้นต่ำเป็น 0 ในแบบจำลอง จึงไม่มีค่า fₘₐₓ แบบจำกัดจากสมการนี้':'fₘₐₓ จากเงื่อนไข Setup = '+Number(result.frequency.toFixed(3))+' MHz'),
+    line('Setup slack',result.setupSlack),
+    line('Hold slack',result.holdSlack),
+    make('span',result.holdSlack<0?'เมื่อเงื่อนไข Hold ผิด การเพิ่มคาบจะไม่แก้ค่า Hold slack ในแบบจำลองนี้':'เงื่อนไข Hold ตรวจจากเส้นทางเร็วที่สุด ส่วน Setup ตรวจจากเส้นทางช้าที่สุด'),
+  );
+}
+const budgetDemos={'fail-setup':[8,2,12,3,5,4,20],'fail-hold':[8,1,12,1,5,4,30],'pass-both':[8,2,12,3,5,4,25]};
+for(const [id,values] of Object.entries(budgetDemos)) byId(id).addEventListener('click',()=>{
+  for(const [i,value] of values.entries())byId(budgetIds[i]).value=String(value);
+  renderBudget();
+});
+for(const id of budgetIds) byId(id).addEventListener('input',renderBudget);
+
+const questions = [
+  ['ระบบซิงโครนัสใช้สัญญาณใดเป็นจังหวะอ้างอิงในการอัปเดตสถานะ',['Clock','เอาต์พุต LED','แหล่งจ่ายไฟเพียงอย่างเดียว'],0,'ดูจังหวะที่ขอบสัญญาณนาฬิกา'],
+  ['S-R Flip-Flop แบบ Active HIGH รับ S = 1, R = 0 ที่ขอบขาขึ้น ผล Q คืออะไร',['0','1','X'],1,'S คือ Set ส่วน R คือ Reset'],
+  ['ถ้า S = R = 1 ที่ขอบขาขึ้นของ S-R แบบ Active HIGH ควรทำนาย Q เป็นอะไร',['0 เสมอ','1 เสมอ','X เพราะเป็นเงื่อนไขต้องห้าม'],2,'การสั่ง Set และ Reset พร้อมกันเป็นกรณีต้องห้าม'],
+  ['J-K มี Q เริ่มต้นเป็น 0 และ J = K = 1 ต่อเนื่องสามขอบขาขึ้น ลำดับ Q คืออะไร',['1, 0, 1','0, 0, 0','X, X, X'],0,'J = K = 1 ทำให้สลับ Q ทีละขอบ'],
+  ['J-K มี Q = 1 และ J = K = 0 ณ ขอบที่ใช้รับข้อมูล จะได้ Q เท่าไร',['0','1','X'],1,'อินพุตทั้งคู่เป็น 0 หมายถึง Hold'],
+  ['D Flip-Flop รับค่า D = 1 ที่ขอบขาขึ้นแรก แล้ว D เปลี่ยนเป็น 0 ขณะ CLK ยังสูง Q เป็นอย่างไรเมื่อพ้น Clock-to-Q แล้ว',['Q เปลี่ยนเป็น 0 ตาม D ทันที','Q คง 1 จนมีขอบขาขึ้นถัดไป','Q เป็น X ทุกครั้ง'],1,'ประเมิน D ณ ขอบที่วงจรรับข้อมูล'],
+  ['ที่ขอบ Transfer CLK ขาขึ้น X = 101 และ Y เดิม = 010 หลังพ้น Clock-to-Q แล้ว Y คืออะไร',['010','101','111'],1,'D Flip-Flop ทั้งสามตัวรับบิตจาก X พร้อมกันที่ขอบเดียว'],
+  ['เมื่อ X เปลี่ยนจาก 101 เป็น 001 ระหว่าง CLK ค้างสูง และ Y เคยรับ 101 แล้ว Y ควรเป็นอะไร',['001','101','000'],1,'การเปลี่ยนข้อมูลระหว่างขอบยังไม่สั่งให้ Y รับข้อมูลใหม่'],
+  ['Setup Time หมายถึงช่วงคงค่าของข้อมูลส่วนใด',['ก่อนขอบรับข้อมูล','หลังขอบรับข้อมูล','หลัง Q เปลี่ยนเสมอ'],0,'Setup คือเวลาเตรียมข้อมูลให้เสถียรก่อนรับ'],
+  ['Hold Time หมายถึงช่วงคงค่าของข้อมูลส่วนใด',['เฉพาะก่อนขอบรับข้อมูล','หลังขอบรับข้อมูล','คาบนาฬิกาทั้งคาบ'],1,'Hold ระบุว่าข้อมูลต้องนิ่งต่อหลังจากขอบอีกนานเท่าไร'],
+  ['หาก D เปลี่ยนภายในช่วงที่กำหนดโดย Setup หรือ Hold จะเกิดผลใดได้',['Q ถูกต้องเสมอ','Q อาจไม่แน่นอนหรือเกิด Metastability','CLK จะหยุดเสมอ'],1,'การละเมิดข้อกำหนดเวลาทำให้ไม่สามารถรับประกันผลได้'],
+  ['tPHL เป็นเวลาหน่วงของเอาต์พุตในทิศทางใด',['LOW → HIGH','HIGH → LOW','HIGH → HIGH'],1,'อ่าน H และ L จากระดับเดิมไปหาระดับใหม่'],
+  ['ถ้า Clock-to-Q สูงสุด 8 ns หน่วงลอจิกสูงสุด 12 ns และ Setup 5 ns คาบขั้นต่ำตามเงื่อนไข Setup คือเท่าใด',['20 ns','25 ns','32 ns'],1,'บวกหน่วงสูงสุดทั้งสองส่วนและ Setup'],
+  ['ถ้าคาบขั้นต่ำจาก Setup เป็น 25 ns ความถี่สูงสุดจากเงื่อนไขนี้คือเท่าใด',['25 MHz','40 MHz','100 MHz'],1,'เมื่อคาบเป็น ns ใช้ f ใน MHz = 1000 / T'],
+  ['Clock-to-Q ต่ำสุด 1 ns หน่วงลอจิกต่ำสุด 1 ns, Hold 4 ns และ skew = 0 ข้อใดถูกต้อง',['Hold ผ่าน เพราะรวมหน่วงได้ 2 ns','Hold ไม่ผ่าน และการยืดคาบไม่แก้เส้นทางเร็วเกินไป','Hold ผ่านทันทีเมื่อใช้คาบ 30 ns'],1,'ข้อมูลใหม่มาถึงหลังขอบ 2 ns ขณะที่ค่าก่อนหน้าต้องอยู่ต่อ 4 ns'],
+];
+const fields=questions.map(([text,choices],i)=>{
+  const id='q'+(i+1);
+  const input=make('select');
+  input.id=id;
+  input.replaceChildren(option('','เลือกคำตอบ'),...choices.map((text,j)=>option(String(j),text)));
+  const label=make('label',(i+1)+'. '+text);
+  label.htmlFor=id;
+  const feedback=make('span');
+  feedback.id=id+'-feedback';
+  feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const wrapper=make('div');
+  wrapper.className='field';
+  wrapper.append(label,input,feedback);
+  byId('questions').append(wrapper);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score=0,missing=0;
+  for(const [i,{input,feedback}] of fields.entries()){
+    const correct=input.value===String(questions[i][2]);
+    score+=Number(correct);
+    missing+=Number(input.value==='');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value===''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',event=>{
+  const field=fields.find(({input})=>input===event.target);
+  if (!field) return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+window.addEventListener('resize',waveChart);
+initializeWave();
+resetTransfer();
+renderBudget();
+</script>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Sequential Logic Fundamentals | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+
+.chart{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:190px}
+.due-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.due-fields label{font-size:.9rem}
+.flag{display:block;font-size:.88rem}.flag[data-pass=true]{color:#75f6cd}.flag[data-pass=false]{color:#ffd58f}
+.snapshot{min-height:65px}.quick-table td,.quick-table th{padding:3px 6px}
+@media(max-width:360px){.due-fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell">
+  <div class="brand">LABDigital / สัปดาห์ที่ 7</div>
+  <div class="hero-grid">
+    <div><h1>Sequential Logic Fundamentals</h1><p>วงจรตามลำดับและหน่วยความจำพื้นฐาน · Latch, Flip-Flop และข้อกำหนดด้านเวลา</p></div>
+    <div class="hero-note" aria-hidden="true"><code>Enable 1 → Q ตาม D</code><code>CLK ↑ → เก็บค่า D</code><code>Setup · Hold · CLK-to-Q</code></div>
+  </div>
+</div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#memory">จำลองหน่วยความจำ</a><a href="#timing">วิเคราะห์เวลา</a><a href="#quiz">แบบทดสอบ</a></nav>
+<section class="lab" id="memory" aria-labelledby="memory-title">
+  <h2 id="memory-title"><span class="section-num">01</span>Latch และ Flip-Flop</h2>
+  <p class="intro">สลับข้อมูลและ Enable หรือ Clock ทีละเหตุการณ์ แล้วดูว่า Q เปลี่ยนหรือเก็บค่าเดิม</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="device">อุปกรณ์</label><select id="device">
+        <option value="compare" selected>เปรียบเทียบ D Latch และ D Flip-Flop</option>
+        <option value="srnor">SR Latch แบบ NOR · Active HIGH</option>
+        <option value="srnand">SR Latch แบบ NAND · Active LOW</option>
+        <option value="gatedsr">Gated SR Latch (NOR) · Active-HIGH Enable</option>
+        <option value="dlatch">D Latch · Active-HIGH Enable</option>
+        <option value="srff">SR Flip-Flop · ขอบขาขึ้น</option>
+        <option value="dff">D Flip-Flop · ขอบขาขึ้น</option>
+        <option value="jkff">JK Flip-Flop · ขอบขาขึ้น</option>
+        <option value="tff">T Flip-Flop · ขอบขาขึ้น</option>
+      </select></div>
+      <div class="inline" id="memory-controls" role="group" aria-label="สวิตช์จำลอง"></div>
+      <div id="pair-field" class="field"><label for="pair">กำหนดอินพุตสองขาพร้อมกัน</label><select id="pair"><option value="">เลือกคู่บิต</option><option>00</option><option>01</option><option>10</option><option>11</option></select></div>
+      <p id="memory-note" class="hint"></p>
+      <div class="inline"><button id="memory-reset" class="control" type="button">เริ่มที่ Q = 0</button></div>
+      <output id="memory-status" class="readout snapshot" aria-live="polite"></output>
+    </div>
+    <div class="panel stack">
+      <div class="chart"><canvas id="memory-chart" role="img" aria-label="ประวัติระดับข้อมูล สัญญาณควบคุม และเอาต์พุตตามลำดับเหตุการณ์"></canvas></div>
+      <p class="hint">แกนนอนเป็นลำดับเหตุการณ์ เส้นสีส้มกลางช่องแทนค่า X</p>
+      <div class="table-wrap"><table class="quick-table" aria-label="กติกาการเปลี่ยนสถานะ"><thead><tr><th scope="col">เงื่อนไข</th><th scope="col">ผลที่ Q</th></tr></thead><tbody id="rules"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="timing" aria-labelledby="timing-title">
+  <h2 id="timing-title"><span class="section-num">02</span>Setup Time, Hold Time และ Propagation Delay</h2>
+  <p class="intro">จำลอง D Flip-Flop ที่ขอบขาขึ้นเวลา 0 ns โดยให้ D เปลี่ยนเป็น 1 ก่อนขอบแล้วกลับเป็น 0 หลังขอบ เปรียบเทียบเวลาที่มีจริงกับค่าขั้นต่ำ</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="due-fields">
+        <div class="field"><label for="before">D คงที่ก่อนขอบ (ns)</label><input id="before" type="number" min="1" max="40" value="12" step="1"></div>
+        <div class="field"><label for="after">D คงที่หลังขอบ (ns)</label><input id="after" type="number" min="1" max="40" value="6" step="1"></div>
+        <div class="field"><label for="setup">Setup ขั้นต่ำ (ns)</label><input id="setup" type="number" min="1" max="40" value="8" step="1"></div>
+        <div class="field"><label for="hold">Hold ขั้นต่ำ (ns)</label><input id="hold" type="number" min="1" max="40" value="4" step="1"></div>
+        <div class="field"><label for="delay">Clock-to-Q (ns)</label><input id="delay" type="number" min="1" max="40" value="10" step="1"></div>
+      </div>
+      <div class="inline"><button id="valid-demo" class="control" type="button">ผ่านทั้งสองเงื่อนไข</button><button id="setup-demo" class="control" type="button">ผิด Setup</button><button id="hold-demo" class="control" type="button">ผิด Hold</button></div>
+    </div>
+    <div class="panel stack">
+      <div class="chart"><canvas id="time-chart" role="img" aria-label="รูปคลื่น D, CLK, Q และช่วง Setup/Hold รอบขอบนาฬิกา"></canvas></div>
+      <output id="time-result" class="readout" aria-live="polite"></output>
+      <p class="hint">พื้นที่สีฟ้าคือช่วง Setup/Hold ขั้นต่ำ ค่าเวลาเป็นตัวอย่างจำลอง ค่า X หมายถึงผลที่แบบจำลองรับประกันไม่ได้</p>
+    </div>
+  </div>
+</section>
+
+<form id="quiz">
+  <section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายบท</h2><div id="questions" class="grid"></div></section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section>
+</form>
+<footer>อ้างอิงสไลด์สัปดาห์ที่ 7 วงจรตามลำดับและอุปกรณ์หน่วยความจำพื้นฐาน</footer>
+</main>
+<script>
+'use strict';
+const byId = id=>document.getElementById(id);
+const make = (tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const srRows = [['S R = 00','เก็บค่าเดิม'],['10','Set → 1'],['01','Reset → 0'],['11','สถานะต้องห้าม']];
+const devices = {
+  compare:{names:['D','EN/CLK'],type:'compare',note:'ให้ EN และ CLK เปลี่ยนพร้อมกัน แล้วลองเปลี่ยน D ขณะที่ EN/CLK ยังเป็น 1',rows:[['ขอบขาขึ้น','ทั้งคู่รับ D'],['ค้างที่ระดับ 1','Latch ตาม D · Flip-Flop เก็บค่า'],['ค้างที่ระดับ 0','ทั้งคู่เก็บค่า']]},
+  srnor:{names:['S','R'],type:'sr',note:'S และ R ทำงานเมื่อเป็น 1 หากสั่งทั้งคู่พร้อมกัน เอาต์พุตทั้งสองเป็น 0 ในแบบจำลองเกต NOR',rows:srRows},
+  srnand:{names:['S̅','R̅'],type:'sr',activeLow:true,note:'S̅ และ R̅ ทำงานเมื่อเป็น 0 หากสั่งทั้งคู่พร้อมกัน เอาต์พุตทั้งสองเป็น 1 ในแบบจำลองเกต NAND',rows:[['S̅ R̅ = 11','เก็บค่าเดิม'],['01','Set → 1'],['10','Reset → 0'],['00','สถานะต้องห้าม']]},
+  gatedsr:{names:['S','R','EN'],type:'gated',note:'เมื่อ EN = 1 จะรับคำสั่งตามระดับ S และ R ส่วน EN = 0 จะเก็บสถานะเดิม',rows:[['EN = 0','เก็บค่าเดิม'],...srRows.map(([command,q])=>['EN = 1 · ' + command,q])]},
+  dlatch:{names:['D','EN'],type:'dlevel',note:'ลองเปลี่ยน D หลายครั้งขณะ EN = 1 แล้วปิด EN เพื่อเก็บค่าล่าสุด',rows:[['EN = 0','เก็บค่าเดิม'],['EN = 1','ตาม D']]},
+  srff:{names:['S','R','CLK'],type:'sredge',note:'ประเมินคำสั่ง S/R ที่ขอบขาขึ้นเท่านั้น สถานะต้องห้ามแสดงเป็น X ในแบบจำลองเชิงลอจิก',rows:[['ไม่มีขอบขาขึ้น','เก็บค่าเดิม'],...srRows.map(([command,q])=>['CLK ↑ · ' + command,q])]},
+  dff:{names:['D','CLK'],type:'dedge',note:'D จะถูกเก็บเมื่อ CLK เปลี่ยนจาก 0 เป็น 1',rows:[['ไม่มีขอบขาขึ้น','เก็บค่าเดิม'],['CLK ↑','รับค่า D']]},
+  jkff:{names:['J','K','CLK'],type:'jk',note:'เมื่อ J = K = 1 จะสลับ Q หนึ่งครั้งต่อขอบขาขึ้น',rows:[['ไม่มีขอบขาขึ้น','เก็บค่าเดิม'],['CLK ↑ · J K = 00','เก็บค่าเดิม'],['CLK ↑ · 10','Set → 1'],['CLK ↑ · 01','Reset → 0'],['CLK ↑ · 11','สลับ Q']]},
+  tff:{names:['T','CLK'],type:'t',note:'ทดลองค้าง T = 1 แล้วเลื่อน Clock ทีละขอบ',rows:[['ไม่มีขอบขาขึ้น หรือ T = 0','เก็บค่าเดิม'],['CLK ↑ และ T = 1','สลับ Q']]},
+};
+const inverse = bit=>bit === 'X' ? 'X' : 1 - bit;
+function sr(q,s,r,forbidden) {
+  if (s && r) return {q:forbidden,bar:forbidden,bad:true};
+  const next = s ? 1 : r ? 0 : q;
+  return {q:next,bar:inverse(next),bad:false};
+}
+function nextState(config,state,oldInput,input) {
+  const [a,b,c] = input;
+  const clockIndex = config.names.length - 1;
+  const rising = oldInput[clockIndex] === 0 && input[clockIndex] === 1;
+  const stored = state.bad ? 'X' : state.q;
+  const known = q=>({q,bar:inverse(q),bad:false});
+  switch (config.type) {
+    case 'compare': return {q:b ? a : state.q,ff:rising ? a : state.ff,bad:false};
+    case 'sr': return config.activeLow ? sr(stored,1-a,1-b,1) : sr(stored,a,b,0);
+    case 'gated': return c ? sr(stored,a,b,0) : known(stored);
+    case 'dlevel': return b ? known(a) : state;
+    case 'sredge': return rising ? sr(stored,a,b,'X') : state;
+    case 'dedge': return rising ? known(a) : state;
+    case 'jk':
+      if (!rising || (!a && !b)) return state;
+      return known(a && b ? inverse(state.q) : a);
+    case 't': return rising && a ? known(inverse(state.q)) : state;
+  }
+}
+let config, state, inputs, snapshots;
+function traceNames() {
+  return [...config.names, ...(config.type === 'compare' ? ['Q Latch','Q FF'] : ['Q','Q̅'])];
+}
+function asSample() {
+  return [...inputs,state.q,config.type === 'compare' ? state.ff : state.bar];
+}
+function initialize() {
+  config = devices[byId('device').value];
+  state = {q:0,bar:1,ff:0,bad:false};
+  inputs = Array(config.names.length).fill(config.activeLow ? 1 : 0);
+  snapshots = [asSample()];
+  renderMemory();
+}
+function changeInputs(next) {
+  state = nextState(config,state,inputs,next);
+  inputs = next;
+  snapshots = [...snapshots,asSample()].slice(-12);
+  renderMemory();
+}
+const controls = Array.from({length:3},(_,i)=>{
+  const button = make('button');
+  button.type='button';
+  button.className='control';
+  button.addEventListener('click',()=>{
+    const next = [...inputs];
+    next[i] ^= 1;
+    changeInputs(next);
+  });
+  byId('memory-controls').append(button);
+  return button;
+});
+
+function renderMemory() {
+  const hasPair = ['sr','gated','sredge','jk'].includes(config.type);
+  byId('pair-field').hidden = !hasPair;
+  byId('pair-field').style.display = hasPair ? '' : 'none';
+  byId('memory-note').textContent = config.note;
+  byId('pair').value = '';
+  for (const [i,button] of controls.entries()) {
+    const name = config.names[i];
+    button.hidden = !name;
+    button.textContent = name ? name + ' = ' + inputs[i] : '';
+    if (name) {
+      button.setAttribute('aria-label','สัญญาณ ' + name);
+      button.setAttribute('aria-pressed',String(Boolean(inputs[i])));
+    }
+  }
+  const status = byId('memory-status');
+  if (config.type === 'compare') status.textContent = 'Q Latch = ' + state.q + ' · Q Flip-Flop = ' + state.ff;
+  else status.textContent = 'Q = ' + state.q + ' · Q̅ = ' + state.bar + (state.bad ? ' · สถานะต้องห้าม' : state.q === 'X' ? ' · ผลยังไม่แน่นอน ให้ใช้คำสั่ง Set หรือ Reset เพื่อกำหนดค่าอีกครั้ง' : '');
+  byId('rules').replaceChildren(...config.rows.map(values=>{
+    const row=make('tr');
+    row.append(...values.map(value=>make('td',value)));
+    return row;
+  }));
+  renderMemoryChart();
+}
+byId('pair').addEventListener('change',()=>{
+  const selected = byId('pair').value;
+  if (selected) changeInputs([...selected].map(Number).concat(inputs.slice(2)));
+});
+byId('device').addEventListener('change',initialize);
+byId('memory-reset').addEventListener('click',initialize);
+
+function draw(id,lanes,domain,ticks,windowBand) {
+  const canvas=byId(id);
+  const {width,height}=canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const scale=window.devicePixelRatio || 1;
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  const left=65, right=width-19, top=10, bottom=height-24;
+  const x=t=>left+(right-left)*(t-domain[0])/(domain[1]-domain[0]);
+  if (windowBand) {
+    ctx.fillStyle='#90e6ff2a';
+    ctx.fillRect(x(windowBand[0]),top,x(windowBand[1])-x(windowBand[0]),bottom-top);
+  }
+  ctx.font='11px system-ui';
+  for (const [time,label] of ticks) {
+    ctx.strokeStyle=time === 0 && windowBand ? '#d3edff' : '#405671';
+    ctx.beginPath();ctx.moveTo(x(time),top);ctx.lineTo(x(time),bottom);ctx.stroke();
+    ctx.fillStyle='#dce9f3';ctx.textAlign='center';
+    ctx.fillText(label,x(time),height-5);
+  }
+  const size=(bottom-top)/lanes.length;
+  for (const [lane,[name,events]] of lanes.entries()) {
+    const y=bit=>top+size*(lane+(bit === 'X' ? .48 : bit ? .19 : .77));
+    ctx.textAlign='left';ctx.fillStyle='#dce9f3';ctx.fillText(name,1,y(0));
+    for (const [i,[time,bit]] of events.entries()) {
+      const end = events[i+1] ?? [domain[1],bit];
+      ctx.strokeStyle = bit === 'X' ? '#ffca80' : lane === 0 ? '#91e4ff' : '#75f6cd';
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x(time),y(bit));ctx.lineTo(x(end[0]),y(bit));
+      ctx.lineTo(x(end[0]),y(end[1]));ctx.stroke();
+    }
+  }
+}
+function renderMemoryChart() {
+  const domain = Math.max(6,snapshots.length);
+  const lanes = traceNames().map((name,i)=>[name,snapshots.map((values,j)=>[j,values[i]])]);
+  draw('memory-chart',lanes,[0,domain],snapshots.map((_,i)=>[i,String(i)]));
+}
+
+const timingIds=['before','after','setup','hold','delay'];
+function timing(before,after,setup,hold,delay) {
+  return {setupOK:before >= setup,holdOK:after >= hold,outputAt:before >= setup && after >= hold ? delay : null};
+}
+function renderTiming() {
+  const settings=timingIds.map(id=>byId(id).valueAsNumber);
+  const output=byId('time-result');
+  if (settings.some(n=>!Number.isInteger(n)||n<1||n>40)) {
+    output.textContent='กรุณาป้อนเวลาทุกช่องเป็นจำนวนเต็มในช่วง 1–40 ns';
+    const chart=byId('time-chart');
+    chart.getContext('2d').clearRect(0,0,chart.width,chart.height);
+    return;
+  }
+  const [before,after,setup,hold,delay]=settings;
+  const result=timing(...settings);
+  const low=-Math.max(15,before+4,setup+4);
+  const high=Math.max(18,after+4,hold+4,delay+4);
+  const q=result.outputAt ?? 0;
+  draw('time-chart',[
+    ['D',[[low,0],[-before,1],[after,0]]],
+    ['CLK',[[low,0],[0,1]]],
+    ['Q',[[low,0],[q,result.outputAt ? 1 : 'X']]],
+  ],[low,high],[[low,low + ' ns'],[0,'0'],[high,high + ' ns']],[-setup,hold]);
+  const details = [
+    [result.setupOK,'Setup: ' + before + ' / ขั้นต่ำ ' + setup + ' ns'],
+    [result.holdOK,'Hold: ' + after + ' / ขั้นต่ำ ' + hold + ' ns'],
+  ];
+  output.replaceChildren(...details.map(([ok,text])=>{
+    const line=make('span',text+' · '+(ok?'ผ่าน':'ไม่ผ่าน'));
+    line.className='flag';
+    line.dataset.pass=String(ok);
+    return line;
+  }),make('span',result.outputAt ? 'Q ขึ้นเป็น 1 ที่ t = ' + result.outputAt + ' ns' : 'Q แสดง X เพราะเกิดการละเมิดข้อกำหนดเวลา ผลจริงอาจไม่แน่นอน'));
+}
+const demos = {'valid-demo':[12,6],'setup-demo':[3,6],'hold-demo':[12,2]};
+for (const [id,[before,after]] of Object.entries(demos)) byId(id).addEventListener('click',()=>{
+  for (const [i,value] of [before,after,8,4,10].entries()) byId(timingIds[i]).value=String(value);
+  renderTiming();
+});
+for (const id of timingIds) byId(id).addEventListener('input',renderTiming);
+
+const questions = [
+  ['เอาต์พุตของวงจรเชิงจัดหมู่ในแบบจำลองเชิงลอจิกขึ้นกับอะไร',['อินพุตปัจจุบัน','สถานะที่เก็บไว้เท่านั้น','จำนวนขอบ Clock ที่ผ่านมา'],0,'วงจรเชิงจัดหมู่คำนวณจากอินพุตที่ป้อนอยู่ในขณะนั้น'],
+  ['เหตุใดอินพุตชุดเดิมจึงอาจให้เอาต์พุตต่างกันในวงจรตามลำดับ',['เพราะ Clock ต้องเป็น 0 เสมอ','เพราะสถานะที่วงจรเก็บไว้อาจต่างกัน','เพราะไม่มีลอจิกเกต'],1,'พิจารณาสถานะในหน่วยความจำร่วมกับอินพุต'],
+  ['SR Latch แบบ NOR มีสถานะต้องห้ามเมื่อ S และ R เป็นคู่ใด',['00','10','11'],2,'อินพุต NOR latch ทั้งคู่ทำงานเมื่อเป็น 1'],
+  ['SR Latch แบบ NAND มีสถานะต้องห้ามเมื่ออินพุต Active LOW เป็นคู่ใด',['00','01','11'],0,'อินพุต S̅ และ R̅ ทำงานเมื่อเป็น 0'],
+  ['Gated SR Latch แบบ Active HIGH จะทำอย่างไรเมื่อ EN = 0 และอยู่ในสถานะปกติ',['ตั้ง Q = 1','เก็บค่าเดิม','ให้ Q ตาม S ทุกครั้ง'],1,'EN ปิดทางรับคำสั่งใหม่'],
+  ['D Latch แบบ Active HIGH มี Q = 0 แล้ว D เปลี่ยนเป็น 1 ขณะ EN ยังเป็น 1 จะเกิดอะไรขึ้น',['Q ตาม D เป็น 1','Q ต้องรอขอบขาลง','Q แสดง X ทุกครั้ง'],0,'D Latch โปร่งใสตลอดช่วงที่ EN ทำงาน'],
+  ['D Flip-Flop รับขอบขาขึ้นขณะ D = 0 จากนั้น D เปลี่ยนเป็น 1 ขณะ CLK ค้างที่ 1 แล้ว Q มีค่าเท่าไร',['1','X','0'],2,'Q เก็บค่าที่อ่าน ณ ขอบขาขึ้นล่าสุด'],
+  ['SR Flip-Flop แบบขอบขาขึ้นมี S = 1, R = 0 และเกิด CLK ↑ แล้ว Q ถัดไปมีค่าใด',['เก็บค่าเดิม','1','0'],1,'S คือคำสั่ง Set'],
+  ['JK Flip-Flop มี Q = 1 และ J = K = 1 เมื่อเกิดขอบขาขึ้น Q ถัดไปคืออะไร',['0','1','สถานะต้องห้าม'],0,'JK = 11 ใช้สลับสถานะเดิม'],
+  ['T Flip-Flop เริ่ม Q = 0 และค้าง T = 1 เมื่อผ่านขอบขาขึ้นไป 3 ครั้ง Q เป็นอะไร',['0','ขึ้นอยู่กับ D','1'],2,'นับการสลับ Q ทั้งสามครั้ง'],
+  ['วงจรตามลำดับแบบซิงโครนัสใช้อะไรเป็นจังหวะอ้างอิงในการอัปเดตสถานะ',['สถานะ LED','สัญญาณนาฬิกา','แหล่งจ่ายไฟเพียงอย่างเดียว'],1,'Clock เป็นสัญญาณที่กำหนดจังหวะให้ชุดหน่วยความจำ'],
+  ['Setup Time กำหนดให้ข้อมูลคงที่อย่างน้อยในช่วงใด',['ก่อนขอบ Clock ที่ใช้รับข้อมูล','หลังขอบ Clock ที่ใช้รับข้อมูล','หลัง Q เปลี่ยนสถานะ'],0,'Setup มาก่อนขอบ ส่วน Hold อยู่หลังขอบ'],
+  ['ถ้า D คงที่ก่อนขอบ 12 ns หลังขอบ 2 ns และต้องการ Setup 8 ns, Hold 4 ns ผลคือข้อใด',['ผ่านทั้งคู่','ผิดเฉพาะ Setup','ผิดเฉพาะ Hold'],2,'เทียบเวลาหลังขอบ 2 ns กับ Hold ขั้นต่ำ 4 ns'],
+  ['ถ้าเงื่อนไขเวลาเป็นไปตามกำหนด ขอบ Clock อยู่ที่ 0 ns และ Clock-to-Q = 10 ns การเปลี่ยน Q ที่แบบจำลองแสดงอยู่ที่เวลาใด',['0 ns','10 ns','20 ns'],1,'Clock-to-Q วัดจากขอบ Clock ไปยังการตอบสนองของเอาต์พุต'],
+  ['เมื่อ D เปลี่ยนภายในช่วง Setup หรือ Hold ที่กำหนด ผลใดอาจเกิดขึ้น',['อ่านข้อมูลผิดหรือเข้าสู่ Metastability','อ่านค่าใหม่ได้ถูกต้องเสมอ','Clock หยุดทำงานเสมอ'],0,'เมื่อเงื่อนไขเวลาถูกละเมิด วงจรอาจให้ผลที่ไม่แน่นอน'],
+];
+const fields=questions.map(([label,options],i)=>{
+  const id='q'+(i+1);
+  const input=make('select');
+  input.id=id;
+  input.replaceChildren(...['เลือกคำตอบ',...options].map((text,j)=>{
+    const choice=make('option',text);
+    choice.value=j ? String(j-1) : '';
+    return choice;
+  }));
+  const title=make('label',(i+1)+'. '+label);
+  title.htmlFor=id;
+  const feedback=make('span');
+  feedback.id=id+'-feedback';
+  feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const block=make('div');
+  block.className='field';
+  block.append(title,input,feedback);
+  byId('questions').append(block);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score=0;
+  let missing=0;
+  for (const [i,{input,feedback}] of fields.entries()) {
+    const correct=input.value===String(questions[i][2]);
+    score+=Number(correct);
+    missing+=Number(input.value==='');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value===''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',event=>{
+  const field=fields.find(({input})=>input===event.target);
+  if (!field) return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+window.addEventListener('resize',()=>{renderMemoryChart();renderTiming();});
+initialize();
+renderTiming();
+</script>
+</body>
+</html>

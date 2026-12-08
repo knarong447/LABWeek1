@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Combinational Logic &amp; Binary Arithmetic | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+
+.chart{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:190px}
+.due-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.due-fields label{font-size:.9rem}
+.flag{display:block;font-size:.88rem}.flag[data-pass=true]{color:#75f6cd}.flag[data-pass=false]{color:#ffd58f}
+.snapshot{min-height:65px}.quick-table td,.quick-table th{padding:3px 6px}
+@media(max-width:360px){.due-fields{grid-template-columns:1fr}}
+
+.bits{display:flex;flex-wrap:wrap;gap:7px}.bits .control{min-width:74px}
+.grid-small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid-small .field{align-content:start}
+.sticky-col thead th{min-width:42px}.sticky-col td,.sticky-col th{padding:4px}.sticky-col select{max-width:100%;font:700 .85rem ui-monospace,monospace;color:var(--ink);background:#fff;border:1px solid #9aaabd;border-radius:5px}
+.sticky-col td[data-match=true]{background:#def7ef}.sticky-col td[data-match=false]{background:#ffe5da}
+.legend{display:flex;flex-wrap:wrap;gap:12px}
+#pred-result:empty{display:none}
+
+.signal-pair{display:flex;flex-wrap:wrap;gap:8px}.signal-pair button{min-width:76px}
+.chart canvas{height:178px}.notice{font-size:.9rem;color:var(--muted)}
+#pulse-chart{height:200px}.panel:has(.inputs-top){align-content:start}
+
+
+.word-group{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px;align-items:center}
+.word-group .control{padding:6px 2px;font-family:ui-monospace,monospace}.word-group strong{min-width:1.2em}
+.subreadout{font-size:.88rem}.rail-line{font:700 .83rem ui-monospace,monospace}.steps{padding-left:1.3em;margin:0}
+@media(max-width:380px){.word-group .control{font-size:.82rem}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell">
+  <div class="brand">LABDigital / สัปดาห์ที่ 11</div>
+  <div class="hero-grid">
+    <div><h1>Combinational Logic &amp; Binary Arithmetic</h1><p>วิเคราะห์วงจรจากเกต ทดลองวงจรบวก–ลบ และติดตามตัวทดทีละบิต</p></div>
+    <div class="hero-note" aria-hidden="true"><code>T₁ = AB · T₂ = C + D</code><code>F₁ = T₁ ⊕ T₂</code><code>A + (B ⊕ M) + M</code></div>
+  </div>
+</div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#analysis">วิเคราะห์และออกแบบ</a><a href="#one-bit">วงจรหนึ่งบิต</a><a href="#ripple">วงจรบวก–ลบ 4 บิต</a><a href="#quiz">แบบทดสอบ</a></nav>
+
+<section class="lab" id="analysis" aria-labelledby="analysis-title">
+  <h2 id="analysis-title"><span class="section-num">01</span>จากแผนภาพวงจรสู่สมการ และจากข้อกำหนดสู่วงจร</h2>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="logic-mode">กรณีศึกษา</label><select id="logic-mode"><option value="analyze">วิเคราะห์ F₁ = (AB) ⊕ (C + D)</option><option value="design">ออกแบบตัวตรวจเลขฐานสอง 3 บิตที่มากกว่า 2</option></select></div>
+      <div class="inline" id="logic-bits" role="group" aria-label="อินพุตตัวอย่างวงจร"></div>
+      <output id="logic-output" class="readout" aria-live="polite"></output>
+      <ol id="logic-steps" class="steps"></ol>
+    </div>
+    <div class="panel stack">
+      <div class="table-wrap"><table class="quick-table" aria-label="ตารางความจริงของกรณีศึกษา"><thead id="logic-head"></thead><tbody id="logic-body"></tbody></table></div>
+      <p class="hint">แถวที่ไฮไลต์ตรงกับอินพุตที่เลือก</p>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="one-bit" aria-labelledby="one-title">
+  <h2 id="one-title"><span class="section-num">02</span>Half / Full Adder และ Subtractor</h2>
+  <p class="intro">สลับอินพุตแล้วเทียบเอาต์พุตกับตารางความจริง ในโหมด Full อินพุตที่สามคือตัวทดหรือตัวยืมเข้า</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="bit-mode">ชนิดวงจร</label><select id="bit-mode"><option value="ha">Half Adder</option><option value="fa">Full Adder</option><option value="hs">Half Subtractor</option><option value="fs">Full Subtractor</option></select></div>
+      <div class="inline" id="single-bits" role="group" aria-label="อินพุตวงจรหนึ่งบิต"></div>
+      <output id="single-output" class="readout" aria-live="polite"></output>
+      <p class="hint" id="single-formula"></p>
+    </div>
+    <div class="panel"><div class="table-wrap"><table class="quick-table" aria-label="ตารางความจริงของวงจรบวกหรือลบหนึ่งบิต"><thead id="single-head"></thead><tbody id="single-body"></tbody></table></div></div>
+  </div>
+</section>
+
+<section class="lab" id="ripple" aria-labelledby="ripple-title">
+  <h2 id="ripple-title"><span class="section-num">03</span>Ripple Carry Adder–Subtractor 4 บิต</h2>
+  <p class="intro">กดสลับแต่ละบิตของ A และ B เลือกโหมด M แล้วไล่ดูตัวทดตั้งแต่บิตต่ำสุดถึงบิตสูงสุด</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="alu-mode">สัญญาณควบคุม M</label><select id="alu-mode"><option value="0">M = 0 · บวก A + B</option><option value="1">M = 1 · ลบ A − B</option></select></div>
+      <div class="word-group" id="word-a" role="group" aria-label="คำข้อมูล A"><strong>A</strong></div>
+      <div class="word-group" id="word-b" role="group" aria-label="คำข้อมูล B"><strong>B</strong></div>
+      <div class="inline"><button class="control" type="button" id="demo-add">โจทย์ (a) · บวก</button><button class="control" type="button" id="demo-sub">โจทย์ (b) · ลบ</button><button class="control" type="button" id="demo-ripple">ตัวทดไหลครบ 4 บิต</button></div>
+      <output id="alu-output" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack">
+      <div class="inline"><button id="carry-next" class="control" type="button">ขั้นถัดไป</button><button id="carry-all" class="control" type="button">แสดงครบทุกขั้น</button><button id="carry-reset" class="control" type="button">เริ่มไล่ตัวทดใหม่</button></div>
+      <output id="carry-status" class="rail-line" aria-live="polite"></output>
+      <div class="table-wrap"><table class="quick-table" aria-label="ตารางตัวทดทีละหลัก"><thead id="carry-head"></thead><tbody id="carry-body"></tbody></table></div>
+      <p class="hint">C คือ C₄ จากบิตสูงสุด ส่วน V สำหรับจำนวนมีเครื่องหมายคำนวณด้วย C₃ ⊕ C₄ เวลาการไหลแสดงเป็นลำดับขั้นของแบบจำลอง</p>
+    </div>
+  </div>
+</section>
+<form id="quiz">
+  <section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายบท</h2><div class="grid" id="questions"></div></section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section>
+</form>
+<footer>อ้างอิงสไลด์สัปดาห์ที่ 11 การวิเคราะห์และออกแบบวงจรคอมบิเนชันและระบบบวก–ลบเลขฐานสอง</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const make=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const option=(value,text)=>Object.assign(make('option',text),{value});
+const binary=(number,count)=>number.toString(2).padStart(count,'0');
+const rowsFor=count=>Array.from({length:2**count},(_,i)=>[...binary(i,count)].map(Number));
+function table(head,body,labels,rows,active){
+  const header=make('tr');
+  for (const label of labels){
+    const cell=make('th',label);cell.scope='col';header.append(cell);
+  }
+  byId(head).replaceChildren(header);
+  byId(body).replaceChildren(...rows.map((values,i)=>{
+    const row=make('tr');
+    row.dataset.active=String(i===active);
+    row.append(...values.map(value=>make('td',value)));
+    return row;
+  }));
+}
+function controls(parent,size,change){
+  return Array.from({length:size},(_,i)=>{
+    const button=make('button');
+    button.type='button';button.className='control';
+    button.addEventListener('click',()=>change(i));
+    byId(parent).append(button);return button;
+  });
+}
+function renderButtons(buttons,names,bits){
+  for (const [i,button] of buttons.entries()){
+    const name=names[i];
+    button.hidden=!name;
+    if (!name)continue;
+    button.textContent=name+' = '+bits[i];
+    button.setAttribute('aria-label',name);
+    button.setAttribute('aria-pressed',String(Boolean(bits[i])));
+  }
+}
+const logicBits=[0,0,0,0];
+const logicButtons=controls('logic-bits',4,i=>{logicBits[i]^=1;renderLogic();});
+const logicCases={
+  analyze:{names:['A','B','C','D'],labels:['T₁','T₂','F₁'],evaluate:([a,b,c,d])=>[a&b,c|d,(a&b)^(c|d)],formula:'F₁ = T₁ ⊕ T₂ = (AB) ⊕ (C + D)',steps:['ตั้งชื่อเอาต์พุตของเกตชั้นแรกเป็น T₁ = AB และ T₂ = C + D','เขียนเอาต์พุตของ XOR เป็น F₁ = T₁ ⊕ T₂','แทนค่ากลับจากชั้นแรกแล้วตรวจครบ 16 ชุดอินพุต']},
+  design:{names:['A','B','C'],labels:['BC','F'],evaluate:([a,b,c])=>[b&c,a|(b&c)],formula:'F = A + BC = Σm(3, 4, 5, 6, 7)',steps:['กำหนด A เป็นบิตสูงสุด และ F เป็น 1 เมื่อค่าฐานสองมากกว่า 2','เติมตารางความจริง แล้วรวมกลุ่ม 4–7 เป็น A และกลุ่ม 3, 7 เป็น BC','ต่อ AND ที่ B, C แล้วนำผลเข้า OR ร่วมกับ A']},
+};
+function renderLogic(){
+  const spec=logicCases[byId('logic-mode').value];
+  const selected=logicBits.slice(0,spec.names.length);
+  renderButtons(logicButtons,spec.names,selected);
+  const signals=spec.evaluate(selected);
+  byId('logic-output').replaceChildren(make('code',spec.formula),make('span',spec.labels.map((label,i)=>label+' = '+signals[i]).join(' · ')));
+  byId('logic-steps').replaceChildren(...spec.steps.map(text=>make('li',text)));
+  const rows=rowsFor(spec.names.length);
+  table('logic-head','logic-body',[...spec.names,...spec.labels],rows.map(bits=>[...bits,...spec.evaluate(bits)]),parseInt(selected.join(''),2));
+}
+byId('logic-mode').addEventListener('change',renderLogic);
+
+function adder(a,b,c=0){
+  const propagate=a^b;
+  return {output:propagate^c,carry:(a&b)|(propagate&c)};
+}
+function subtractor(a,b,borrow=0){
+  const diff=a^b;
+  return {output:diff^borrow,carry:((1-a)&b)|((1-diff)&borrow)};
+}
+const singleCases={
+  ha:{names:['X','Y'],labels:['Sum','Carry'],calculate:adder,formula:'S = X ⊕ Y · C = XY'},
+  fa:{names:['X','Y','Cin'],labels:['Sum','Cout'],calculate:adder,formula:'S = X ⊕ Y ⊕ Cin · Cout = XY + (X ⊕ Y)Cin'},
+  hs:{names:['X','Y'],labels:['Diff','Borrow'],calculate:subtractor,formula:'Diff = X ⊕ Y · Borrow = X′Y'},
+  fs:{names:['X','Y','Bin'],labels:['Diff','Bout'],calculate:subtractor,formula:'Diff = X ⊕ Y ⊕ Bin · Bout = X′Y + (X ⊕ Y)′Bin'},
+};
+const singleBits=[0,0,0];
+const singleButtons=controls('single-bits',3,i=>{singleBits[i]^=1;renderSingle();});
+function renderSingle(){
+  const spec=singleCases[byId('bit-mode').value];
+  const selected=singleBits.slice(0,spec.names.length);
+  renderButtons(singleButtons,spec.names,selected);
+  const result=spec.calculate(...selected);
+  byId('single-output').textContent=spec.labels[0]+' = '+result.output+' · '+spec.labels[1]+' = '+result.carry;
+  byId('single-formula').textContent=spec.formula;
+  table('single-head','single-body',[...spec.names,...spec.labels],rowsFor(spec.names.length).map(bits=>{
+    const {output,carry}=spec.calculate(...bits);
+    return [...bits,output,carry];
+  }),parseInt(selected.join(''),2));
+}
+byId('bit-mode').addEventListener('change',renderSingle);
+
+function ripple(a,b,mode){
+  const modified=b^(mode?15:0);
+  let carry=mode;
+  let result=0;
+  const stages=[];
+  for (let i=0;i<4;i+=1){
+    const x=(a>>i)&1, y=(b>>i)&1, prepared=(modified>>i)&1;
+    const next=adder(x,prepared,carry);
+    stages.push({i,x,y,prepared,input:carry,sum:next.output,output:next.carry});
+    result|=next.output<<i;
+    carry=next.carry;
+  }
+  return {modified,result,carry,overflow:stages[3].input^carry,stages};
+}
+const signed=word=>word&8?word-16:word;
+let wordA=7, wordB=6, visibleStages=4;
+function flipWord(name,i){
+  const mask=1<<(3-i);
+  if (name==='A')wordA^=mask;
+  else wordB^=mask;
+  startRipple();
+}
+const wordButtonsA=controls('word-a',4,i=>flipWord('A',i));
+const wordButtonsB=controls('word-b',4,i=>flipWord('B',i));
+function renderRipple(){
+  const mode=Number(byId('alu-mode').value);
+  const result=ripple(wordA,wordB,mode);
+  renderButtons(wordButtonsA,['A3','A2','A1','A0'],[...binary(wordA,4)].map(Number));
+  renderButtons(wordButtonsB,['B3','B2','B1','B0'],[...binary(wordB,4)].map(Number));
+  const lines=[make('code','B ⊕ M = '+binary(result.modified,4)+' · C₀ = '+mode)];
+  if (visibleStages===4){
+    const borrow=mode?' · Borrow แบบไม่มีเครื่องหมาย = '+(1-result.carry):'';
+    const exact=mode?signed(wordA)-signed(wordB):signed(wordA)+signed(wordB);
+    lines.push(
+      make('code','ผล 4 บิต = '+binary(result.result,4)+' · C = '+result.carry+' · V = '+result.overflow),
+      make('span','อ่านผลแบบมีเครื่องหมายได้ '+signed(result.result)+' · ค่าที่คำนวณทางคณิตศาสตร์คือ '+exact+borrow),
+    );
+  } else {
+    lines.push(make('span','กดขั้นถัดไปเพื่อดูผลจาก Full Adder แต่ละตัว'));
+  }
+  byId('alu-output').replaceChildren(...lines);
+  byId('carry-next').disabled=visibleStages===4;
+  byId('carry-status').textContent=visibleStages===0?'เริ่มที่ C₀ = '+mode:
+    'ผ่าน '+visibleStages+' / 4 ขั้น · C'+visibleStages+' = '+result.stages[visibleStages-1].output;
+  table('carry-head','carry-body',['บิต i','Aᵢ','Bᵢ','Bᵢ ⊕ M','Cᵢ','Sᵢ','Cᵢ₊₁'],result.stages.map(({i,x,y,prepared,input,sum,output})=>
+    [i,x,y,prepared,...(i<visibleStages?[input,sum,output]:['–','–','–'])]),visibleStages-1);
+}
+function startRipple(){
+  visibleStages=0;
+  renderRipple();
+}
+byId('alu-mode').addEventListener('change',startRipple);
+byId('carry-next').addEventListener('click',()=>{visibleStages=Math.min(4,visibleStages+1);renderRipple();});
+byId('carry-all').addEventListener('click',()=>{visibleStages=4;renderRipple();});
+byId('carry-reset').addEventListener('click',startRipple);
+for (const [id,[a,b,mode]] of Object.entries({'demo-add':[7,6,0],'demo-sub':[12,8,1],'demo-ripple':[15,1,0]})){
+  byId(id).addEventListener('click',()=>{
+    wordA=a;wordB=b;byId('alu-mode').value=String(mode);startRipple();
+  });
+}
+
+const questions=[
+  ['ในแบบจำลองเชิงลอจิก เอาต์พุตของวงจรคอมบิเนชันขึ้นกับอะไร',['อินพุตปัจจุบัน','จำนวนขอบ Clock ก่อนหน้า','สถานะที่จดจำไว้'],0,'เริ่มจากดูทางเดินสัญญาณจากอินพุตไปเอาต์พุต'],
+  ['กำหนด T₁ = AB และ T₂ = C + D ถ้า ABCD = 1101 แล้ว F₁ = T₁ ⊕ T₂ เท่าใด',['0','1','ขึ้นกับสถานะเดิม'],0,'คำนวณ T₁ และ T₂ ก่อนนำเข้า XOR'],
+  ['วงจรที่มีอินพุตอิสระ 4 บิตต้องมีตารางความจริงกี่แถว',['8','16','32'],1,'ใช้ 2 ยกกำลังจำนวนบิตอินพุต'],
+  ['ลำดับออกแบบวงจรตามบทเรียนคือข้อใด',['กำหนด I/O → ตารางความจริง → ลดรูป → วาดวงจร','วาดวงจร → กำหนด I/O → ลดรูป → ตารางความจริง','ลดรูป → วาดวงจร → กำหนด I/O → ตารางความจริง'],0,'กำหนดพฤติกรรมให้ครบก่อนเลือกเกต'],
+  ['วงจรให้ F = 1 เมื่อเลขฐานสอง ABC มากกว่า 2 โดย A เป็นบิตสูงสุด สมการลดรูปคือข้อใด',['A + B + C','A + BC','AB + C'],1,'กรณี A = 0 จะผ่านเฉพาะ 011'],
+  ['Half Adder รับ X = Y = 1 แล้วให้ (Sum, Carry) เป็นคู่ใด',['(1, 0)','(1, 1)','(0, 1)'],2,'เลข 1 + 1 เขียนเป็นเลขฐานสองได้ 10'],
+  ['Full Adder รับ X = Y = Cin = 1 แล้วได้ (Sum, Cout) เท่าใด',['(0, 1)','(1, 1)','(1, 0)'],1,'ผลรวมคือ 3 ซึ่งเขียนเป็น 11 ในฐานสอง'],
+  ['Half Subtractor คำนวณ X − Y เมื่อ X = 0, Y = 1 จะได้ (Diff, Borrow) เท่าใด',['(1, 1)','(1, 0)','(0, 1)'],0,'การลบ 1 ออกจาก 0 ต้องยืมจากหลักถัดไป'],
+  ['Full Subtractor รับ X = 1, Y = 0, Bin = 1 แล้วให้ (Diff, Bout) เท่าใด',['(1, 0)','(0, 0)','(0, 1)'],1,'คำนวณ 1 − 0 − 1'],
+  ['ตัวทดของ Ripple Carry Adder ไหลไปทางใด',['จาก MSB ไป LSB','เริ่มพร้อมกันทุกบิต','จาก LSB ไป MSB'],2,'ตัวทดออกจากหลักหนึ่งเป็นตัวทดเข้าของหลักถัดไป'],
+  ['เมื่อ M = 1 วงจรบวก–ลบทำอะไรกับ B และ C₀',['ส่ง B เดิม และ C₀ = 0','กลับทุกบิตของ B และ C₀ = 1','กลับเฉพาะบิตสูงสุดของ B และ C₀ = 0'],1,'เขียน A − B เป็น A + NOT(B) + 1'],
+  ['โจทย์ (a) M = 0, A = 0111, B = 0110 ได้ (ผล 4 บิต, C, V) เท่าใด',['(1101, 0, 1)','(1101, 1, 0)','(1011, 0, 0)'],0,'7 + 6 = 13 และช่วงจำนวนเต็มมีเครื่องหมาย 4 บิตคือ −8 ถึง 7'],
+  ['โจทย์ (b) M = 1, A = 1100, B = 1000 ได้ (ผล 4 บิต, C, V) เท่าใด',['(0100, 0, 1)','(0100, 1, 0)','(1100, 1, 1)'],1,'สำหรับบิตจริงคำนวณ 1100 + 0111 + 1 ส่วนเลขมีเครื่องหมายให้คิด −4 − (−8)'],
+  ['ในการลบแบบไม่มีเครื่องหมายด้วย A + NOT(B) + 1 ถ้า C = 0 หมายถึงอะไร',['เกิดการยืม','ไม่มีการยืม','V ต้องเป็น 1 เสมอ'],0,'สำหรับวงจรนี้ Borrow = 1 − C'],
+  ['ตัวใดใช้ตรวจ signed overflow ในวงจรบวก–ลบ 4 บิต',['C₄ เพียงตัวเดียว','S₃ ⊕ C₀','C₃ ⊕ C₄'],2,'เปรียบเทียบตัวทดเข้าและตัวทดออกจากบิตเครื่องหมาย'],
+];
+const fields=questions.map(([text,choices],i)=>{
+  const id='q'+(i+1);
+  const input=make('select');input.id=id;
+  input.replaceChildren(option('','เลือกคำตอบ'),...choices.map((text,j)=>option(String(j),text)));
+  const label=make('label',(i+1)+'. '+text);label.htmlFor=id;
+  const feedback=make('span');feedback.id=id+'-feedback';feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const field=make('div');field.className='field';
+  field.append(label,input,feedback);byId('questions').append(field);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score=0,missing=0;
+  for (const [i,{input,feedback}] of fields.entries()){
+    const correct=input.value===String(questions[i][2]);
+    score+=Number(correct);missing+=Number(input.value==='');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value===''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',event=>{
+  const field=fields.find(({input})=>input===event.target);
+  if (!field)return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+renderLogic();
+renderSingle();
+renderRipple();
+</script>
+</body>
+</html>

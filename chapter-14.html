@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Digital Engineering Blueprint | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+
+.chart{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:190px}
+.due-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.due-fields label{font-size:.9rem}
+.flag{display:block;font-size:.88rem}.flag[data-pass=true]{color:#75f6cd}.flag[data-pass=false]{color:#ffd58f}
+.snapshot{min-height:65px}.quick-table td,.quick-table th{padding:3px 6px}
+@media(max-width:360px){.due-fields{grid-template-columns:1fr}}
+
+.bits{display:flex;flex-wrap:wrap;gap:7px}.bits .control{min-width:74px}
+.grid-small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid-small .field{align-content:start}
+.sticky-col thead th{min-width:42px}.sticky-col td,.sticky-col th{padding:4px}.sticky-col select{max-width:100%;font:700 .85rem ui-monospace,monospace;color:var(--ink);background:#fff;border:1px solid #9aaabd;border-radius:5px}
+.sticky-col td[data-match=true]{background:#def7ef}.sticky-col td[data-match=false]{background:#ffe5da}
+.legend{display:flex;flex-wrap:wrap;gap:12px}
+#pred-result:empty{display:none}
+
+.signal-pair{display:flex;flex-wrap:wrap;gap:8px}.signal-pair button{min-width:76px}
+.chart canvas{height:178px}.notice{font-size:.9rem;color:var(--muted)}
+#pulse-chart{height:200px}.panel:has(.inputs-top){align-content:start}
+
+
+
+
+.code-box{margin:0;background:var(--navy);color:#e3f3fa;padding:12px;border-radius:8px;overflow:auto;font:13px/1.5 ui-monospace,monospace}
+.ram-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ram-grid .control{padding:5px 1px;font:700 .8rem/1.35 ui-monospace,monospace}.ram-grid small{display:block;font:12px ui-monospace,monospace}
+.signal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.signal-grid .control{padding-inline:4px}
+.status-pass{color:#75f6cd}.status-fail{color:#ffd58f}.flow-steps{margin:0;padding-left:1.4em}.flow-steps li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell"><div class="brand">LABDigital / สัปดาห์ที่ 14</div><div class="hero-grid">
+  <div><h1>Digital Engineering Blueprint</h1><p>ทดลอง RAM 16 × 4 ให้ทำงานแบบ ROM แล้วเชื่อมตารางความจริงกับ PLA และการสร้างต้นแบบ FPGA</p></div>
+  <div class="hero-note" aria-hidden="true"><code>CS̅ = 0 · WE̅ = 0 → Write</code><code>CS̅ = 0 · WE̅ = 1 → Read</code><code>Gray = B ⊕ (B &gt;&gt; 1)</code></div>
+</div></div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#ram">RAM และ ROM จำลอง</a><a href="#arrays">ROM และ PLA</a><a href="#fpga">FPGA</a><a href="#quiz">แบบทดสอบ</a></nav>
+
+<section class="lab" id="ram" aria-labelledby="ram-title">
+  <h2 id="ram-title"><span class="section-num">01</span>ควบคุม RAM 16 × 4 และทดลองอ่านแบบ ROM</h2>
+  <p class="intro">ตั้ง CS̅ และ WE̅ เลือกแอดเดรส แล้วทดลองเขียนข้อมูลทีละคำ หรือโหลดตาราง Binary → Gray เพื่อใช้เป็นตารางค้นค่า</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="signal-grid"><button type="button" class="control" id="cs" aria-label="ระดับ CS สูง" aria-pressed="true">CS̅ = 1</button><button type="button" class="control" id="we" aria-label="ระดับ WE สูง" aria-pressed="true">WE̅ = 1</button></div>
+      <div class="field"><label for="address">แอดเดรส A₃…A₀</label><select id="address"></select></div>
+      <div class="field"><label for="data">ข้อมูลเข้า D₃…D₀</label><select id="data"></select></div>
+      <div class="inline"><button type="button" class="control" id="write">เขียน 1 คำ</button><button type="button" class="control" id="load-gray">โหลดตาราง Gray</button><button type="button" class="control" id="lock" aria-pressed="false">ล็อกอ่านอย่างเดียว</button><button type="button" class="control" id="power">จำลองตัดไฟ</button></div>
+      <output id="ram-result" class="readout" aria-live="polite"></output>
+      <p class="hint">การเขียนในกิจกรรมเกิดเมื่อกดปุ่มเขียน ข้อมูลใน RAM เป็นแบบชั่วคราว การล็อก WE̅ ให้สูงจึงทำให้ RAM อ่านได้อย่างเดียวระหว่างที่ยังมีไฟ</p>
+    </div>
+    <div class="panel stack">
+      <h3>ข้อมูลที่เก็บในแต่ละแอดเดรส</h3>
+      <div id="memory" class="ram-grid" role="group" aria-label="ช่องหน่วยความจำ 16 แอดเดรส"></div>
+      <p class="hint">กดช่องเพื่อเลือกแอดเดรส · X = ยังไม่ทราบข้อมูลที่เก็บ · Z = เอาต์พุตความต้านทานสูงในรุ่น 74LS189</p>
+      <div class="table-wrap"><table aria-label="โหมดควบคุม 74LS189"><thead><tr><th>CS̅</th><th>WE̅</th><th>โหมด</th><th>ขาเอาต์พุตจริง</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>เขียน</td><td>Z</td></tr><tr><td>0</td><td>1</td><td>อ่าน</td><td>ส่วนกลับของข้อมูลที่เก็บ</td></tr><tr><td>1</td><td>X</td><td>ไม่เลือกชิป</td><td>Z</td></tr></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="arrays" aria-labelledby="arrays-title">
+  <h2 id="arrays-title"><span class="section-num">02</span>สร้างฟังก์ชันเดียวกันด้วย ROM และ PLA</h2>
+  <p class="intro">สลับ A, B, C และดูว่า ROM เลือกมินเทอมตามแอดเดรส ส่วน PLA รวมพจน์คูณและใช้พจน์ AB ร่วมกันได้</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div id="array-inputs" class="inline" role="group" aria-label="อินพุต A B C"></div>
+      <output id="array-result" class="readout" aria-live="polite"></output>
+      <div class="table-wrap"><table aria-label="ตารางความจริงร่วมของ ROM และ PLA"><thead><tr><th>ABC</th><th>F</th><th>G</th></tr></thead><tbody id="array-table"></tbody></table></div>
+    </div>
+    <div class="panel stack">
+      <h3>ROM · AND คงที่ และ OR เลือกจุดเชื่อมได้</h3>
+      <p id="rom-route" class="hint"></p>
+      <h3>PLA · ตั้งจุดเชื่อมได้ทั้ง AND และ OR</h3>
+      <div class="table-wrap"><table aria-label="พจน์คูณของ PLA"><thead><tr><th>พจน์</th><th>ค่า</th><th>เชื่อมเข้า OR</th></tr></thead><tbody id="pla-table"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="fpga" aria-labelledby="fpga-title">
+  <h2 id="fpga-title"><span class="section-num">03</span>จาก HDL สู่ต้นแบบ FPGA</h2>
+  <p class="intro">เลือกสมการ Verilog แล้วตรวจผลกับตาราง Binary → Gray ทั้ง 16 กรณี เพื่อหาจุดผิดก่อนนำการออกแบบไปสังเคราะห์</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="hdl-variant">สมการที่ต้องการทดสอบ</label><select id="hdl-variant"><option value="right">b ^ (b &gt;&gt; 1)</option><option value="left">b ^ (b &lt;&lt; 1)</option><option value="copy">b</option></select></div>
+      <pre class="code-box" tabindex="0" aria-label="ตัวอย่าง Verilog"><code id="hdl-code"></code></pre>
+      <div class="inline"><button type="button" class="primary" id="run-tests">ทดสอบครบ 16 อินพุต</button></div>
+      <output id="hdl-result" class="readout" aria-live="polite">เลือกสมการแล้วกดทดสอบ</output>
+    </div>
+    <div class="panel stack">
+      <ol class="flow-steps"><li><strong>เขียน HDL</strong> เพื่อกำหนดพฤติกรรมของวงจร</li><li><strong>จำลองและตรวจผล</strong> เทียบกับตารางความจริง</li><li><strong>สังเคราะห์และเตรียมนำลงบอร์ด</strong> ด้วยเครื่องมือของ FPGA และกำหนดขา I/O</li><li><strong>ทดสอบบนบอร์ด</strong> ด้วยอินพุตและเอาต์พุตจริง</li></ol>
+      <div class="table-wrap"><table aria-label="ผลตรวจสมการ Gray"><thead><tr><th>Binary</th><th>Gray ที่คาด</th><th>ผลสมการ</th></tr></thead><tbody id="hdl-table"></tbody></table></div>
+      <p class="hint">ผลทดสอบบนหน้านี้มาจากแบบจำลองของสมการ ส่วนขั้นสังเคราะห์และลงบอร์ดเป็นขั้นตอนถัดไปของงานจริง</p>
+    </div>
+  </div>
+</section>
+
+<form id="quiz">
+  <section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายบท</h2><div class="grid" id="questions"></div></section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section>
+</form>
+<footer>อ้างอิงสไลด์สัปดาห์ที่ 14 การทดลองวงจรดิจิทัลและพื้นฐานหน่วยความจำ · เอกสารข้อมูล <a href="https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2021/10/74ls189-ic-datasheet.pdf">74LS189</a> และ <a href="https://www.ti.com/lit/ds/symlink/sn7400.pdf">SN7400</a></footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const make=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const option=(value,text)=>Object.assign(make('option',text),{value});
+const words=Array.from({length:16},(_,i)=>i);
+const bin=(number,width=4)=>number.toString(2).padStart(width,'0');
+const gray=number=>number^(number>>1);
+let memory=words.map(()=>null);
+let cs=1,we=1,locked=false,event='เลือกชิปและโหมดที่ต้องการ';
+function ramMode(csLevel,weLevel){return csLevel?'idle':weLevel?'read':'write';}
+function outputPins(csLevel,weLevel,stored){
+  if (ramMode(csLevel,weLevel)!=='read')return 'ZZZZ';
+  return stored===null?'XXXX':bin(stored^15);
+}
+const address=()=>Number(byId('address').value), data=()=>Number(byId('data').value);
+for(const id of ['address','data'])byId(id).replaceChildren(...words.map(value=>option(String(value),bin(value)+' ('+value+')')));
+const memoryButtons=words.map(value=>{
+  const button=make('button');
+  button.type='button';button.className='control';
+  button.addEventListener('click',()=>{
+    byId('address').value=String(value);event='เลือกแอดเดรส '+bin(value);renderRAM();
+  });
+  byId('memory').append(button);return button;
+});
+function renderRAM(){
+  const mode=ramMode(cs,we), current=address(), stored=memory[current];
+  const names={idle:'ไม่เลือกชิป',read:'อ่าน',write:'เตรียมเขียน'};
+  byId('cs').textContent='CS̅ = '+cs;byId('cs').setAttribute('aria-pressed',String(Boolean(cs)));
+  byId('we').textContent='WE̅ = '+we;byId('we').setAttribute('aria-pressed',String(Boolean(we)));byId('we').disabled=locked;
+  byId('lock').textContent=locked?'ปลดล็อก WE̅':'ล็อกอ่านอย่างเดียว';
+  byId('lock').setAttribute('aria-pressed',String(locked));
+  for(const [i,button] of memoryButtons.entries()){
+    const dataWord=memory[i]===null?'XXXX':bin(memory[i]);
+    button.replaceChildren(make('small',bin(i)),make('span',dataWord));
+    button.setAttribute('aria-label','แอดเดรส '+bin(i)+' เก็บ '+dataWord);
+    button.setAttribute('aria-pressed',String(i===current));
+  }
+  const read=mode==='read'?' · ค่าที่เก็บ: '+(stored===null?'XXXX':bin(stored)):'';
+  byId('ram-result').replaceChildren(make('code',names[mode]+' · ขาออกจริง '+outputPins(cs,we,stored)+read),make('span',event));
+}
+byId('cs').addEventListener('click',()=>{cs^=1;event='เปลี่ยน CS̅';renderRAM();});
+byId('we').addEventListener('click',()=>{if(locked)return;we^=1;event='เปลี่ยน WE̅';renderRAM();});
+byId('lock').addEventListener('click',()=>{
+  locked=!locked;
+  if(locked)we=1;
+  event=locked?'ตรึง WE̅ = 1 แล้ว เลือกชิปด้วย CS̅ = 0 เพื่ออ่าน':'ปรับ WE̅ ได้อีกครั้ง';
+  renderRAM();
+});
+byId('address').addEventListener('change',()=>{event='เปลี่ยนแอดเดรส';renderRAM();});
+byId('data').addEventListener('change',()=>{event='เปลี่ยนข้อมูลเข้า';renderRAM();});
+byId('write').addEventListener('click',()=>{
+  if(ramMode(cs,we)!=='write'||locked)event='เขียนได้เมื่อ CS̅ = 0 และ WE̅ = 0 โดยปลดล็อกก่อน';
+  else {memory[address()]=data();event='เขียน '+bin(data())+' ที่แอดเดรส '+bin(address());}
+  renderRAM();
+});
+byId('load-gray').addEventListener('click',()=>{
+  if(ramMode(cs,we)!=='write'||locked)event='ตั้ง CS̅ = 0 และ WE̅ = 0 ก่อนโหลดตาราง Gray';
+  else {memory=words.map(gray);event='โหลดครบ 16 แอดเดรสแล้ว กดล็อกอ่านอย่างเดียวเพื่อทดลองค้นค่า';}
+  renderRAM();
+});
+byId('power').addEventListener('click',()=>{
+  memory=words.map(()=>null);locked=false;cs=1;we=1;
+  event='ตัดไฟแล้วจ่ายใหม่ ข้อมูลเดิมไม่คงอยู่ใน RAM';renderRAM();
+});
+
+const arrayBits=[0,0,0];
+const romF=[5,6,7],romG=[3,6,7];
+function arrayModel(index){
+  const a=(index>>2)&1,b=(index>>1)&1,c=index&1;
+  const ab=a&b,ac=a&c,bc=b&c;
+  return {ab,ac,bc,pla:[ab|ac,ab|bc],rom:[Number(romF.includes(index)),Number(romG.includes(index))]};
+}
+const arrayButtons=[...'ABC'].map((letter,i)=>{
+  const button=make('button');
+  button.type='button';button.className='control';
+  button.setAttribute('aria-label','อินพุต '+letter);
+  button.addEventListener('click',()=>{arrayBits[i]^=1;renderArrays();});
+  byId('array-inputs').append(button);return button;
+});
+function row(values,active=false){
+  const element=make('tr');element.dataset.active=String(active);
+  element.append(...values.map(value=>make('td',value)));return element;
+}
+function renderArrays(){
+  for (const [i,button] of arrayButtons.entries()){
+    button.textContent='ABC'[i]+' = '+arrayBits[i];button.setAttribute('aria-pressed',String(Boolean(arrayBits[i])));
+  }
+  const index=parseInt(arrayBits.join(''),2);
+  const signal=arrayModel(index);
+  byId('array-result').replaceChildren(
+    make('code','ROM: FG = '+signal.rom.join('')+' · PLA: FG = '+signal.pla.join('')),
+    make('span','F = AB + AC · G = AB + BC'),
+  );
+  byId('array-table').replaceChildren(...Array.from({length:8},(_,i)=>row([bin(i,3),...arrayModel(i).rom],i===index)));
+  byId('rom-route').textContent='Decoder เปิด m'+index+' · F ต่อกับ m(5, 6, 7) · G ต่อกับ m(3, 6, 7)';
+  byId('pla-table').replaceChildren(row(['AB',signal.ab,'F และ G'],Boolean(signal.ab)),row(['AC',signal.ac,'F'],Boolean(signal.ac)),row(['BC',signal.bc,'G'],Boolean(signal.bc)));
+}
+const variants={
+  right:{code:'b ^ (b >> 1)',run:gray},
+  left:{code:'b ^ (b << 1)',run:b=>(b^(b<<1))&15},
+  copy:{code:'b',run:b=>b},
+};
+const sampleGray=[0,1,3,2,6,7,5,4,12,13,15,14,10,11,9,8];
+const evaluateHDL=variant=>words.map(input=>({input,expected:sampleGray[input],actual:variant.run(input)}));
+function renderHDL(){
+  const variant=variants[byId('hdl-variant').value];
+  byId('hdl-code').textContent='module binary_to_gray(input [3:0] b, output [3:0] g);\n  assign g = '+variant.code+';\nendmodule';
+  byId('hdl-result').textContent='เลือกสมการแล้วกดทดสอบ';
+  byId('hdl-table').replaceChildren();
+}
+byId('hdl-variant').addEventListener('change',renderHDL);
+byId('run-tests').addEventListener('click',()=>{
+  const result=evaluateHDL(variants[byId('hdl-variant').value]);
+  const passed=result.filter(({expected,actual})=>expected===actual).length;
+  const verdict=make('strong','ผ่าน '+passed+' / 16 กรณี');
+  verdict.className=passed===16?'status-pass':'status-fail';
+  byId('hdl-result').replaceChildren(verdict,make('span',passed===16?'สมการให้ผลตรงกับตารางอ้างอิงครบทุกอินพุต':'แถวที่ไฮไลต์คือผลที่ต่างจากตารางอ้างอิง'));
+  byId('hdl-table').replaceChildren(...result.map(({input,expected,actual})=>row([bin(input),bin(expected),bin(actual)],expected!==actual)));
+});
+
+const questions=[
+  ['ใน SN7400 แบบ DIP-14 ขา VCC และ GND คือขาใดตามลำดับ',['7 และ 14','14 และ 7','16 และ 8'],1,'ดูตัวอย่างไอซีลอจิกเกต DIP-14 ในสไลด์'],
+  ['ก่อนต่อไอซีลง Breadboard ควรตรวจอะไร',['ผังขาและระดับแรงดันจากเอกสารของไอซีรุ่นนั้น','จำนวน LED เท่านั้น','สีตัวถังเท่านั้น'],0,'แพ็กเกจและหมายเลขขาอาจแตกต่างระหว่างไอซี'],
+  ['ลำดับงานสร้างต้นแบบในบทเรียนคือข้อใด',['FPGA → HDL → ทดสอบ → สังเคราะห์','HDL → จำลอง → สังเคราะห์ → ทดสอบบน FPGA','สังเคราะห์ → ทดสอบ FPGA → HDL'],1,'ตรวจพฤติกรรมจากแบบจำลองก่อนนำไปสร้างฮาร์ดแวร์'],
+  ['การปรับต้นแบบบน FPGA ให้ทำงานใหม่มักเริ่มจากการทำอะไร',['แก้ HDL แล้วสร้างและโหลดการกำหนดค่าใหม่','ย้ายสายเกตภายใน FPGA ด้วยมือ','เปลี่ยน ROM เป็น RAM เสมอ'],0,'การเชื่อมต่อลอจิกเปลี่ยนผ่านการกำหนดค่า'],
+  ['RAM 16 × 4 เก็บข้อมูลได้ทั้งหมดกี่บิต',['16','32','64'],2,'คูณจำนวนแอดเดรสด้วยความกว้างหนึ่งคำ'],
+  ['หาก RAM มี 16 แอดเดรส ต้องใช้บิตแอดเดรสกี่บิต',['2','4','8'],1,'หาค่า n ที่ 2 ยกกำลัง n เท่ากับ 16'],
+  ['ต้องตั้ง CS̅ และ WE̅ เท่าไรเพื่ออ่าน 74LS189',['0, 1','0, 0','1, 1'],0,'เลือกชิปด้วย 0 แล้วให้ขาเขียนอยู่ในสถานะไม่ทำงาน'],
+  ['ต้องตั้ง CS̅ และ WE̅ เท่าไรเพื่อเขียน 74LS189',['1, 0','0, 0','0, 1'],1,'ทั้งสองสัญญาณทำงานแบบ Active LOW'],
+  ['ถ้า CS̅ เป็น 1 ขาออกของ 74LS189 แสดงสถานะใด',['อ่านคำที่เก็บ','เขียนคำใหม่','ความต้านทานสูง Z'],2,'ค่า CS̅ สูงทำให้ไอซีไม่ถูกเลือก'],
+  ['หากข้อมูลที่เก็บเป็น 1010 เมื่ออ่าน 74LS189 ขาเอาต์พุตจริงเป็นอะไร',['1010','0101','ZZZZ'],1,'เอาต์พุตจริงของรุ่นที่จำลองกลับทุกบิต'],
+  ['ขั้นตอนทำให้ RAM ทำงานแบบ ROM ชั่วคราวคือข้อใด',['โหลดตาราง แล้วตรึง WE̅ = 1 สำหรับอ่าน','ตรึง WE̅ = 0 ตลอด','ตัดไฟหลังเขียนเพื่อบันทึกถาวร'],0,'เขียนครบก่อนปิดสิทธิ์การเขียน'],
+  ['ถ้าแอดเดรส Binary เป็น 0110 ผล Gray ตามตารางคืออะไร',['0110','0101','0011'],1,'คำนวณ 0110 XOR 0011'],
+  ['ROM ตามแบบจำลองเชิงโครงสร้างในบทเรียนใช้ Array แบบใด',['AND คงที่ และ OR เลือกจุดเชื่อมได้','AND และ OR ตั้งได้ทั้งคู่','AND ตั้งได้ และ OR คงที่'],0,'Decoder สร้างมินเทอมให้ครบทุกแอดเดรส'],
+  ['PLA สามารถตั้งจุดเชื่อมใน Array ใดได้',['เฉพาะ AND','เฉพาะ OR','ทั้ง AND และ OR'],2,'PLA เลือกพจน์คูณและเลือกเอาต์พุตที่จะรวมพจน์ได้'],
+  ['สำหรับ F = AB + AC และ G = AB + BC พจน์ใดใน PLA ใช้ร่วมกันได้',['AC','BC','AB'],2,'มองหาพจน์เดียวกันที่ปรากฏในทั้งสองสมการ'],
+];
+const fields=questions.map(([text,choices],i)=>{
+  const id='q'+(i+1),input=make('select');
+  input.id=id;input.replaceChildren(option('','เลือกคำตอบ'),...choices.map((item,j)=>option(String(j),item)));
+  const label=make('label',(i+1)+'. '+text);label.htmlFor=id;
+  const feedback=make('span');feedback.id=id+'-feedback';feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const box=make('div');box.className='field';box.append(label,input,feedback);byId('questions').append(box);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',submission=>{
+  submission.preventDefault();
+  let score=0,missing=0;
+  for (const [i,{input,feedback}] of fields.entries()){
+    const correct=input.value===String(questions[i][2]);
+    score+=Number(correct);missing+=Number(input.value==='');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value===''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',change=>{
+  const field=fields.find(({input})=>input===change.target);
+  if (!field)return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+renderRAM();
+renderArrays();
+renderHDL();
+</script>
+</body>
+</html>

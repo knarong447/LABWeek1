@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Synchronous Logic Engineering | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+
+.chart{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:190px}
+.due-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.due-fields label{font-size:.9rem}
+.flag{display:block;font-size:.88rem}.flag[data-pass=true]{color:#75f6cd}.flag[data-pass=false]{color:#ffd58f}
+.snapshot{min-height:65px}.quick-table td,.quick-table th{padding:3px 6px}
+@media(max-width:360px){.due-fields{grid-template-columns:1fr}}
+
+.bits{display:flex;flex-wrap:wrap;gap:7px}.bits .control{min-width:74px}
+.grid-small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid-small .field{align-content:start}
+.sticky-col thead th{min-width:42px}.sticky-col td,.sticky-col th{padding:4px}.sticky-col select{max-width:100%;font:700 .85rem ui-monospace,monospace;color:var(--ink);background:#fff;border:1px solid #9aaabd;border-radius:5px}
+.sticky-col td[data-match=true]{background:#def7ef}.sticky-col td[data-match=false]{background:#ffe5da}
+.legend{display:flex;flex-wrap:wrap;gap:12px}
+#pred-result:empty{display:none}
+
+.signal-pair{display:flex;flex-wrap:wrap;gap:8px}.signal-pair button{min-width:76px}
+.chart canvas{height:178px}.notice{font-size:.9rem;color:var(--muted)}
+#pulse-chart{height:200px}.panel:has(.inputs-top){align-content:start}
+
+
+
+.code-box{margin:0;background:var(--navy);color:#e3f3fa;padding:12px;border-radius:8px;overflow:auto;max-height:440px;font:13px/1.5 ui-monospace,monospace}
+.branch{display:grid;grid-template-columns:auto minmax(80px,1fr) auto;gap:4px;align-items:center;margin:5px 0;color:var(--ink)}
+.state-node{display:inline-flex;align-items:center;justify-content:center;min-width:2.3em;min-height:2.3em;padding:0 5px;border:1px solid #91a9bd;border-radius:12px;background:#fff;font-weight:700}.branch small{text-align:center}.branch[data-current=true] .state-node{background:#d7f5ec;border-color:var(--teal)}
+.grid-compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stack>div>h3{margin-bottom:5px}.spaced{margin-top:12px}
+@media(max-width:370px){.grid-compact{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell"><div class="brand">LABDigital / สัปดาห์ที่ 12</div><div class="hero-grid">
+  <div><h1>Synchronous Logic Engineering</h1><p>วิเคราะห์เครื่องจักรสถานะ ลดรูปวงจร และเชื่อมตารางสถานะกับ Verilog</p></div>
+  <div class="hero-note" aria-hidden="true"><code>Q(t) → Q(t+1)</code><code>Mealy: z = f(state, input)</code><code>Moore: z = f(state)</code></div>
+</div></div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#fsm">จำลอง FSM</a><a href="#reduce">ลดรูปและกำหนดรหัส</a><a href="#excite">ตารางกระตุ้น</a><a href="#hdl">Verilog</a><a href="#quiz">แบบทดสอบ</a></nav>
+
+<section class="lab" id="fsm" aria-labelledby="fsm-title">
+  <h2 id="fsm-title"><span class="section-num">01</span>จากสมการสถานะสู่ตารางและการจำลอง</h2>
+  <p class="intro">เปลี่ยนอินพุตก่อนกด Clock ↑ แล้วสังเกตสถานะปัจจุบัน สถานะถัดไป และเอาต์พุต</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="machine">วงจรตัวอย่าง</label><select id="machine"><option value="d">วิเคราะห์ D Flip-Flop 2 ตัว (โจทย์ 1)</option><option value="jk">วิเคราะห์ JK Flip-Flop 2 ตัว (โจทย์ 2)</option><option value="gray">ตัวนับ Gray แบบมี Enable (โจทย์ 3)</option><option value="compare">เปรียบเทียบเอาต์พุต Mealy / Moore</option></select></div>
+      <div class="inline" id="fsm-inputs" role="group" aria-label="อินพุต x และ y"></div>
+      <div class="inline"><button type="button" class="primary" id="clock">Clock ↑</button><button type="button" class="control" id="fsm-reset">รีเซ็ตเป็น 00</button></div>
+      <output id="fsm-status" class="readout" aria-live="polite"></output>
+      <div id="fsm-equation" class="hint"></div>
+    </div>
+    <div class="panel stack">
+      <div>
+        <h3>ทางออกจากสถานะปัจจุบัน</h3>
+        <div id="transitions" role="list" aria-label="แผนภาพทางออกจากสถานะปัจจุบัน"></div>
+      </div>
+      <div class="table-wrap"><table class="quick-table" aria-label="ตารางสถานะ"><thead id="fsm-head"></thead><tbody id="fsm-body"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="reduce" aria-labelledby="reduce-title">
+  <h2 id="reduce-title"><span class="section-num">02</span>ลดสถานะและเลือก State Encoding</h2>
+  <div class="grid">
+    <div class="panel stack">
+      <h3>ค้นหาสถานะเทียบเท่า</h3>
+      <p class="hint">เริ่มจากจัดกลุ่มตามเอาต์พุตของ x=0 และ x=1 แล้วแยกกลุ่มตามกลุ่มปลายทาง ทำซ้ำจนได้กลุ่มเดิม</p>
+      <div class="inline"><button type="button" id="reduce-next" class="control">คำนวณขั้นถัดไป</button><button type="button" id="reduce-reset" class="control">เริ่มจัดกลุ่มใหม่</button></div>
+      <output id="reduce-status" class="readout" aria-live="polite"></output>
+      <div class="table-wrap"><table aria-label="ตารางก่อนลดรูปและหลังลดรูป"><thead id="reduce-head"></thead><tbody id="reduce-body"></tbody></table></div>
+      <p class="hint">ใช้ตารางตัวอย่างที่สร้างเพิ่มสำหรับกิจกรรมนี้</p>
+    </div>
+    <div class="panel stack">
+      <h3>เข้ารหัสสถานะ 4 ตำแหน่งบนวงรอบเดียวกัน</h3>
+      <div class="field"><label for="encoding">รูปแบบรหัส</label><select id="encoding"><option value="binary">Binary</option><option value="gray">Gray</option><option value="onehot">One-hot</option></select></div>
+      <div class="table-wrap"><table aria-label="ตารางรหัสสถานะ"><thead id="encoding-head"></thead><tbody id="encoding-body"></tbody></table></div>
+      <output id="encoding-status" class="readout" aria-live="polite"></output>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="excite" aria-labelledby="excite-title">
+  <h2 id="excite-title"><span class="section-num">03</span>ตารางกระตุ้น D, JK และ T Flip-Flop</h2>
+  <p class="intro">กำหนด Q เดิมและ Q ถัดไปเพื่อหาค่าอินพุตที่ต้องป้อน ฟิลด์ X ในตารางนี้หมายถึง Don’t-care</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="grid-compact"><div class="field"><label for="q-now">Q ปัจจุบัน</label><select id="q-now"><option>0</option><option>1</option></select></div><div class="field"><label for="q-next">Q ถัดไป</label><select id="q-next"><option>0</option><option selected>1</option></select></div></div>
+      <output id="excite-result" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel"><div class="table-wrap"><table aria-label="ตารางกระตุ้นฟลิปฟลอป"><thead id="excite-head"></thead><tbody id="excite-body"></tbody></table></div></div>
+  </div>
+</section>
+
+<section class="lab" id="hdl" aria-labelledby="hdl-title">
+  <h2 id="hdl-title"><span class="section-num">04</span>Verilog สำหรับตัวนับ Gray</h2>
+  <p class="intro">ดู State Register ที่อัปเดตที่ขอบขาขึ้นหรือเมื่อรีเซ็ต และลอจิกคอมบิเนชันที่คำนวณสถานะถัดไป</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="inline"><button type="button" id="code-design" class="control" aria-pressed="true">วงจร Verilog</button><button type="button" id="code-test" class="control" aria-pressed="false">Testbench</button><button type="button" id="download" class="control">ดาวน์โหลด .v</button></div>
+      <p class="hint">Testbench ตรวจรีเซ็ต การเก็บสถานะเมื่อ x_in = 0 และการนับครบหนึ่งรอบเมื่อ x_in = 1</p>
+      <p class="hint">ตัวอย่างใช้ <code>&lt;=</code> ในบล็อกอัปเดตสถานะ และ <code>=</code> ในบล็อกคำนวณสถานะถัดไป</p>
+    </div>
+    <div class="panel"><pre class="code-box" tabindex="0" aria-label="โค้ด Verilog"><code id="hdl-code"></code></pre></div>
+  </div>
+</section>
+<form id="quiz">
+  <section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายบท</h2><div class="grid" id="questions"></div></section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section>
+</form>
+<footer>อ้างอิงสไลด์สัปดาห์ที่ 12 การวิเคราะห์และการออกแบบวงจรเชิงลำดับแบบซิงโครนัส</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const make=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const option=(value,text)=>Object.assign(make('option',text),{value});
+const binary=(n,width=2)=>n.toString(2).padStart(width,'0');
+const sequence=[0,1,3,2];
+const bitPairs=[[0,0],[0,1],[1,0],[1,1]];
+const jkNext=(q,j,k)=>(j&(1-q))|((1-k)&q);
+const grayNext=(state,x)=>x?sequence[(sequence.indexOf(state)+1)%sequence.length]:state;
+const machines={
+  d:{vars:['x','y'],equation:"A⁺ = xy′ + xB · B⁺ = xA + xB′ · z = A",evaluate:([a,b],x,y)=>[[(x&(1-y))|(x&b),(x&a)|(x&(1-b))],String(a)]},
+  jk:{vars:['x'],equation:"J_A = x′ · K_A = B′ · J_B = A · K_B = x",evaluate:([a,b],x)=>[[jkNext(a,1-x,1-b),jkNext(b,a,x)],'—']},
+  gray:{vars:['x_in'],equation:'x_in = 0 → AB⁺ = AB · x_in = 1 → 00 → 01 → 11 → 10 → 00',evaluate:([a,b],x)=>[bitPairs[grayNext(2*a+b,x)],'—']},
+  compare:{vars:['x'],equation:'ตัวอย่างใช้วงรอบสถานะร่วมกัน · z(Mealy) = Ax · z(Moore) = A',evaluate:([a,b],x)=>[bitPairs[grayNext(2*a+b,x)],'Mealy '+(a&x)+' / Moore '+a]},
+};
+function table(head,body,labels,rows,active){
+  const header=make('tr');
+  for (const label of labels){const cell=make('th',label);cell.scope='col';header.append(cell);}
+  byId(head).replaceChildren(header);
+  byId(body).replaceChildren(...rows.map((values,i)=>{
+    const row=make('tr');row.dataset.active=String(i===active);
+    row.append(...values.map(value=>make('td',value)));return row;
+  }));
+}
+let state=0;
+let inputs=[0,0];
+let event='เริ่มที่ 00';
+const switches=Array.from({length:2},(_,i)=>{
+  const button=make('button');
+  button.type='button';button.className='control';
+  button.addEventListener('click',()=>{inputs[i]^=1;event='เปลี่ยนอินพุต';renderMachine();});
+  byId('fsm-inputs').append(button);
+  return button;
+});
+const spec=()=>machines[byId('machine').value];
+function renderMachine(){
+  const model=spec();
+  const choices=model.vars.length===2?bitPairs:[[0],[1]];
+  const selected=inputs.slice(0,model.vars.length);
+  const [next,z]=model.evaluate(bitPairs[state],...selected);
+  const active=state*choices.length+choices.findIndex(set=>set.join('')===selected.join(''));
+  for (const [i,button] of switches.entries()){
+    button.hidden=i>=model.vars.length;
+    if (button.hidden) continue;
+    button.textContent=model.vars[i]+' = '+inputs[i];
+    button.setAttribute('aria-label',model.vars[i]);
+    button.setAttribute('aria-pressed',String(Boolean(inputs[i])));
+  }
+  byId('fsm-equation').textContent=model.equation;
+  byId('fsm-status').replaceChildren(
+    make('code',binary(state)+' → '+next.join('')),
+    make('span',event+' · เอาต์พุตปัจจุบัน '+z),
+  );
+  byId('transitions').replaceChildren(...choices.map(choice=>{
+    const [target,out]=model.evaluate(bitPairs[state],...choice);
+    const row=make('div');row.className='branch';row.setAttribute('role','listitem');
+    row.dataset.current=String(choice.join('')===selected.join(''));
+    const start=make('span',binary(state)), finish=make('span',target.join(''));
+    start.className='state-node';finish.className='state-node';
+    row.append(start,make('small','อินพุต '+choice.join('')+(out==='—'?'':' · '+out)+' →'),finish);
+    return row;
+  }));
+  table('fsm-head','fsm-body',['AB',...model.vars,'AB⁺','z'],bitPairs.flatMap(bits=>choices.map(choice=>{
+    const [target,out]=model.evaluate(bits,...choice);return [bits.join(''),...choice,target.join(''),out];
+  })),active);
+}
+function resetMachine(){
+  state=0;inputs=[0,0];event='เริ่มที่ 00';renderMachine();
+}
+byId('machine').addEventListener('change',resetMachine);
+byId('fsm-reset').addEventListener('click',resetMachine);
+byId('clock').addEventListener('click',()=>{
+  const before=binary(state);
+  const [next]=spec().evaluate(bitPairs[state],...inputs);
+  state=parseInt(next.join(''),2);
+  event='Clock ↑ · '+before+' → '+next.join('');
+  renderMachine();
+});
+
+const machineExample={
+  A:[['B',0],['C',0]], B:[['A',0],['D',0]], C:[['A',0],['E',1]],
+  D:[['B',0],['E',1]], E:[['F',1],['E',1]], F:[['A',0],['E',0]],
+};
+function groupBy(items,key){
+  const groups=new Map();
+  for (const item of items){
+    const label=key(item);
+    if (!groups.has(label))groups.set(label,[]);
+    groups.get(label).push(item);
+  }
+  return [...groups.values()];
+}
+const groupIndex=(groups,stateName)=>groups.findIndex(group=>group.includes(stateName));
+function initialGroups(data){
+  return groupBy(Object.keys(data),name=>data[name].map(([,out])=>out).join(','));
+}
+function refine(data,groups){
+  return groups.flatMap(group=>groupBy(group,name=>data[name].map(([target])=>groupIndex(groups,target)).join(',')));
+}
+const groupLabel=group=>group.join('/');
+let reductionGroups,stable,iteration;
+function renderReduction(){
+  byId('reduce-next').disabled=stable;
+  byId('reduce-status').textContent=(stable?'ลดจาก '+Object.keys(machineExample).length+' เป็น '+reductionGroups.length+' สถานะ':iteration?'กลุ่มหลังตรวจปลายทางรอบ '+iteration:'กลุ่มเริ่มต้นตามเอาต์พุต')+' · '+reductionGroups.map(groupLabel).join(' | ');
+  const format=([target,out])=>(stable?groupLabel(reductionGroups[groupIndex(reductionGroups,target)]):target)+' / '+out;
+  const rows=stable?reductionGroups.map(group=>[groupLabel(group),...machineExample[group[0]].map(format)]):
+    Object.entries(machineExample).map(([name,edges])=>[name,...edges.map(format)]);
+  table('reduce-head','reduce-body',['สถานะ','x=0 · ถัดไป/z','x=1 · ถัดไป/z'],rows);
+}
+function resetReduction(){
+  reductionGroups=initialGroups(machineExample);stable=false;iteration=0;renderReduction();
+}
+byId('reduce-reset').addEventListener('click',resetReduction);
+byId('reduce-next').addEventListener('click',()=>{
+  const next=refine(machineExample,reductionGroups);
+  stable=next.length===reductionGroups.length;
+  reductionGroups=next;iteration++;renderReduction();
+});
+const encodings={binary:['00','01','10','11'],gray:['00','01','11','10'],onehot:['0001','0010','0100','1000']};
+const hamming=(a,b)=>[...a].filter((bit,i)=>bit!==b[i]).length;
+function renderEncoding(){
+  const codes=encodings[byId('encoding').value];
+  table('encoding-head','encoding-body',['สถานะ','รหัส','บิตที่เปลี่ยนไปสถานะถัดไป'],codes.map((code,i)=>['S'+i,code,hamming(code,codes[(i+1)%codes.length])]));
+  byId('encoding-status').textContent='ใช้ Flip-Flop '+codes[0].length+' ตัวเพื่อเก็บรหัส · แถวสุดท้ายวนกลับ S0';
+}
+byId('encoding').addEventListener('change',renderEncoding);
+
+function excitation(q,qNext){
+  return {d:qNext,j:q?'X':qNext,k:q?1-qNext:'X',t:q^qNext};
+}
+function renderExcite(){
+  const q=Number(byId('q-now').value),qNext=Number(byId('q-next').value);
+  const result=excitation(q,qNext);
+  byId('excite-result').textContent=q+' → '+qNext+' · D = '+result.d+' · J = '+result.j+' · K = '+result.k+' · T = '+result.t;
+  table('excite-head','excite-body',['Q','Q⁺','D','J','K','T'],bitPairs.map(([a,b])=>{
+    const {d,j,k,t}=excitation(a,b);return [a,b,d,j,k,t];
+  }),2*q+qNext);
+}
+for (const id of ['q-now','q-next'])byId(id).addEventListener('change',renderExcite);
+
+const grayCase=sequence.map((value,i)=>"      2'b"+binary(value)+": next_state = 2'b"+binary(sequence[(i+1)%sequence.length])+";").join('\n');
+const designCode=[
+  'module gray_counter (input clk, input reset_n, input x_in, output reg [1:0] state);',
+  '  reg [1:0] next_state;',
+  '',
+  '  always @* begin',
+  '    next_state = state;',
+  '    if (x_in) begin',
+  '      case (state)',
+  ...grayCase.split('\n').map(line=>'  '+line),
+  "        default: next_state = 2'b00;",
+  '      endcase',
+  '    end',
+  '  end',
+  '',
+  '  always @(posedge clk or negedge reset_n) begin',
+  "    if (!reset_n) state <= 2'b00;",
+  '    else state <= next_state;',
+  '  end',
+  'endmodule',
+].join('\n');
+const testCode=[
+  'module tb_gray_counter;',
+  '  reg clk, reset_n, x_in;',
+  '  wire [1:0] state;',
+  '  integer errors;',
+  '  gray_counter dut (clk, reset_n, x_in, state);',
+  '',
+  '  task check;',
+  '    input enable;',
+  '    input [1:0] expected;',
+  '    begin',
+  '      x_in = enable;',
+  '      #5 clk = 1;',
+  '      #1;',
+  '      if (state !== expected) begin',
+  '        errors = errors + 1;',
+  '        $display("FAIL: expected=%b state=%b", expected, state);',
+  '      end',
+  '      #4 clk = 0;',
+  '    end',
+  '  endtask',
+  '',
+  '  initial begin',
+  '    clk = 0; reset_n = 1; x_in = 0; errors = 0;',
+  '    #1 reset_n = 0;',
+  '    #1;',
+  "    if (state !== 2'b00) begin",
+  '      errors = errors + 1;',
+  '      $display("FAIL: asynchronous reset");',
+  '    end',
+  '    reset_n = 1;',
+  "    check(1'b0, 2'b00);",
+  "    check(1'b1, 2'b01);",
+  "    check(1'b0, 2'b01);",
+  "    check(1'b1, 2'b11);",
+  "    check(1'b1, 2'b10);",
+  "    check(1'b1, 2'b00);",
+  '    if (errors == 0) $display("PASS");',
+  '    $finish;',
+  '  end',
+  'endmodule',
+].join('\n');
+function renderCode(showTest){
+  byId('hdl-code').textContent=showTest?testCode:designCode;
+  byId('code-design').setAttribute('aria-pressed',String(!showTest));
+  byId('code-test').setAttribute('aria-pressed',String(showTest));
+}
+byId('code-design').addEventListener('click',()=>renderCode(false));
+byId('code-test').addEventListener('click',()=>renderCode(true));
+byId('download').addEventListener('click',()=>{
+  const file=new Blob(['`timescale 1ns/1ps\n\n',designCode,'\n\n',testCode,'\n'],{type:'text/plain;charset=utf-8'});
+  const link=make('a');
+  link.href=URL.createObjectURL(file);link.download='week12-gray-counter.v';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+});
+
+const questions=[
+  ['เมื่อต้องวิเคราะห์วงจรจาก Logic Diagram ควรทำอะไรหลังเขียนสมการสถานะ',['สร้างตารางสถานะ','เลือก One-hot ทันที','สร้างแหล่งจ่าย Clock ใหม่'],0,'ใช้สมการคำนวณสถานะถัดไปของทุกชุดสถานะและอินพุต'],
+  ['State Table ของวงจรที่มีสถานะเข้ารหัส 2 บิตและอินพุต 2 บิต มีทั้งหมดกี่แถวเมื่อแจกแจงครบ',['4','8','16'],2,'มีสถานะที่พิจารณา 4 ค่า และอินพุต 4 ค่า'],
+  ['โจทย์ D Flip-Flop ในสไลด์ เมื่อ AB = 00 และ xy = 10 สถานะถัดไปคืออะไร',['00','01','11'],2,'แทนค่าใน A⁺ = xy′ + xB และ B⁺ = xA + xB′'],
+  ['วงจรโจทย์ D ที่มี z = A แสดง z เท่าไรเมื่อ AB = 10 ก่อนกด Clock',['0','1','ขึ้นกับ x และ y'],1,'อ่าน A จากสถานะปัจจุบัน'],
+  ['ถ้า JK มี J = K = 1 และ Q = 1 หลังขอบขาขึ้น Q ถัดไปคือเท่าไร',['0','1','X'],0,'อินพุตทั้งคู่เป็น 1 ทำให้สลับสถานะ'],
+  ['ข้อใดอธิบายเอาต์พุตแบบ Mealy ได้ถูกต้อง',['ขึ้นกับสถานะปัจจุบันและอินพุต','ขึ้นกับสถานะถัดไปเท่านั้น','ขึ้นกับสถานะปัจจุบันเท่านั้น'],0,'ลองสลับอินพุตระหว่างที่สถานะยังคงเดิม'],
+  ['ในโหมดเปรียบเทียบ ถ้า A = 1 และ x เปลี่ยนจาก 1 เป็น 0 ก่อน Clock เอาต์พุตคู่ใหม่ (Mealy, Moore) เป็นเท่าไร',['(0, 0)','(0, 1)','(1, 1)'],1,'ตัวอย่างใช้ z(Mealy) = Ax และ z(Moore) = A'],
+  ['สถานะสองสถานะรวมกันได้เมื่อใด',['รหัสฐานสองต่างกันเพียงบิตเดียว','ให้เอาต์พุตตรงกันและไปยังสถานะเดียวกันหรือเทียบเท่ากันสำหรับทุกอินพุต','มีชื่ออยู่ติดกันในตาราง'],1,'ตรวจทั้งเอาต์พุตและกลุ่มปลายทางสำหรับ x ทุกค่า'],
+  ['ถ้ามี 4 สถานะ การเข้ารหัสแบบ One-hot ใช้บิตสถานะเท่าไร',['1','2','4'],2,'จัดบิตหนึ่งตำแหน่งให้แต่ละสถานะ'],
+  ['ลำดับ Gray 00 → 01 → 11 → 10 → 00 เปลี่ยนกี่บิตต่อขั้น',['1','2','ขึ้นกับขั้นเสมอ'],0,'เปรียบเทียบรหัสต่อเนื่อง รวมขอบที่วนกลับสถานะแรก'],
+  ['เมื่อ x_in = 0 ตัวนับในโจทย์จะไปที่ไหนเมื่อเกิด Clock ↑',['00 ทุกครั้ง','เก็บสถานะเดิม','สถานะถัดไปในวงนับ'],1,'x_in คือสัญญาณอนุญาตให้นับ'],
+  ['D Flip-Flop ที่ต้องการ Q จาก 1 ไป 0 ต้องกำหนด D เป็นอะไร',['0','1','X'],0,'สำหรับ D Flip-Flop ใช้ D = Q⁺'],
+  ['ถ้าต้องการ JK Flip-Flop เปลี่ยน Q จาก 1 ไป 0 จะใช้ JK ชุดใดในตารางกระตุ้น',['J=1, K=X','J=X, K=1','J=X, K=0'],1,'เมื่อ Q = 1 ขา K กำหนดว่าค่าถัดไปจะถูกล้างหรือไม่'],
+  ['ถ้า T Flip-Flop ต้องเก็บค่า Q เดิม ให้กำหนด T เป็นอะไร',['0','1','X'],0,'T = Q ⊕ Q⁺'],
+  ['ในตัวอย่าง Verilog การอัปเดต State Register ภายใน always @(posedge clk ...) ใช้ตัวดำเนินการใด',['=','==','<='],2,'ใช้ Nonblocking assignment สำหรับรีจิสเตอร์สถานะ'],
+];
+const fields=questions.map(([text,choices],i)=>{
+  const id='q'+(i+1),input=make('select');
+  input.id=id;input.replaceChildren(option('','เลือกคำตอบ'),...choices.map((item,j)=>option(String(j),item)));
+  const label=make('label',(i+1)+'. '+text);label.htmlFor=id;
+  const feedback=make('span');feedback.id=id+'-feedback';feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const field=make('div');field.className='field';field.append(label,input,feedback);byId('questions').append(field);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score=0,missing=0;
+  for (const [i,{input,feedback}] of fields.entries()){
+    const correct=input.value===String(questions[i][2]);
+    score+=Number(correct);missing+=Number(input.value==='');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value===''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',event=>{
+  const field=fields.find(({input})=>input===event.target);
+  if (!field)return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+resetMachine();
+resetReduction();
+renderEncoding();
+renderExcite();
+renderCode(false);
+</script>
+</body>
+</html>

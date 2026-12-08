@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>The Boolean Blueprint | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell">
+  <div class="brand">LABDigital / สัปดาห์ที่ 3</div>
+  <div class="hero-grid">
+    <div><h1>The Boolean Blueprint</h1><p>พีชคณิตบูลีนสำหรับการวิเคราะห์และลดรูปวงจรดิจิทัล</p></div>
+    <div class="hero-note" aria-hidden="true"><code>(A + B)' = A'B'</code><code>Σm(1, 2, 3) = ΠM(0)</code></div>
+  </div>
+</div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#simulator">เครื่องจำลอง</a><a href="#laws">สัจพจน์และทฤษฎีบท</a><a href="#forms">SOP และ POS</a><a href="#canonical">SOM และ POM</a><a href="#simplify">การลดรูป</a></nav>
+<section id="simulator" class="lab" aria-labelledby="sim-title">
+  <h2 id="sim-title">เครื่องจำลองฟังก์ชันบูลีน</h2>
+  <p class="intro">แก้สมการ สลับอินพุต หรือเลือกแถวในตารางเพื่อดูเอาต์พุต แล้วเปรียบเทียบว่า F และ G ให้ผลตรงกันทุกแถวหรือไม่</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="preset">ตัวอย่าง</label><select id="preset"><option value="demorgan">De Morgan</option><option value="forms">SOP ↔ POS</option><option value="canonical">SOM ↔ POM</option><option value="reduce">ลดรูปวงจร</option></select></div>
+      <div class="field"><label for="expr-f">ฟังก์ชัน F</label><input type="text" id="expr-f" maxlength="160" spellcheck="false" autocomplete="off"></div>
+      <div class="field"><label for="expr-g">ฟังก์ชัน G สำหรับเปรียบเทียบ</label><input type="text" id="expr-g" maxlength="160" spellcheck="false" autocomplete="off"></div>
+      <p class="hint">ใช้ตัวอักษรภาษาอังกฤษหนึ่งตัวต่อตัวแปร สูงสุด 4 ตัว · <code>+</code> คือ OR · <code>AB</code>, <code>A·B</code> หรือ <code>A*B</code> คือ AND · <code>A'</code> คือ NOT</p>
+      <div id="switches" class="inline" role="group" aria-label="อินพุตของฟังก์ชัน"></div>
+      <div id="current" class="readout" aria-live="polite"></div>
+    </div>
+    <div class="panel stack">
+      <div id="comparison" role="status"></div>
+      <div class="table-wrap"><table aria-label="ตารางความจริงของ F และ G"><thead id="truth-head"></thead><tbody id="truth-body"></tbody></table></div>
+      <div id="canonical-output" class="readout" aria-live="polite"></div>
+      <p class="hint">ดัชนีเรียงตัวแปรตามตัวอักษร โดยตัวแปรแรกเป็นบิตซ้ายสุด</p>
+    </div>
+  </div>
+</section>
+<form id="quiz">
+  <section id="laws" class="lab" aria-labelledby="laws-title">
+    <h2 id="laws-title"><span class="section-num">01</span>สัจพจน์ หลักการคู่กัน และ De Morgan</h2>
+    <div class="grid">
+      <div class="field"><label for="q1">1. ตามสัจพจน์ส่วนเติมเต็ม <code>X + X' = ?</code></label>
+        <select id="q1"><option value="">เลือกคำตอบ</option><option>0</option><option>1</option><option>X</option></select></div>
+      <div class="field"><label for="q2">2. สมการคู่กันของ <code>X + 0 = X</code> คือข้อใด</label>
+        <select id="q2"><option value="">เลือกคำตอบ</option><option value="a">X · 1 = X</option><option value="b">X + 1 = X</option><option value="c">X' · 0 = X'</option></select></div>
+      <div class="field"><label for="q3">3. หา <code>F'</code> เมื่อ <code>F = XYZ + X'Y'Z'</code></label><input type="text" id="q3" maxlength="160" spellcheck="false" autocomplete="off"></div>
+      <div class="field"><label for="q4">4. หา <code>F'</code> เมื่อ <code>F = (X + Y')(Y + Z')(Z + X')</code></label><input type="text" id="q4" maxlength="160" spellcheck="false" autocomplete="off"></div>
+    </div>
+  </section>
+  <section id="forms" class="lab" aria-labelledby="forms-title">
+    <h2 id="forms-title"><span class="section-num">02</span>รูปแบบมาตรฐาน SOP และ POS</h2>
+    <p class="intro">SOP รวมพจน์ AND ด้วย OR ส่วน POS เชื่อมพจน์ OR ด้วย AND ตอบเฉพาะนิพจน์ทางขวาของเครื่องหมายเท่ากับ</p>
+    <div class="grid">
+      <div class="field"><label for="q5">5. เขียน <code>(W + XY')(X + YZ)</code> เป็น SOP</label><input type="text" id="q5" maxlength="160" spellcheck="false" autocomplete="off"></div>
+      <div class="field"><label for="q6">6. เขียน <code>(W + XY')(X + YZ)</code> เป็น POS</label><input type="text" id="q6" maxlength="160" spellcheck="false" autocomplete="off"></div>
+      <div class="field"><label for="q7">7. เขียน <code>XY + (W' + Y'Z')(Z' + X'Y')</code> เป็น SOP</label><input type="text" id="q7" maxlength="160" spellcheck="false" autocomplete="off"></div>
+      <div class="field"><label for="q8">8. เขียน <code>XY + (W' + Y'Z')(Z' + X'Y')</code> เป็น POS</label><input type="text" id="q8" maxlength="160" spellcheck="false" autocomplete="off"></div>
+    </div>
+  </section>
+  <section id="canonical" class="lab" aria-labelledby="canonical-title">
+    <h2 id="canonical-title"><span class="section-num">03</span>มินเทอม แมกซ์เทอม และรูปแบบบัญญัติ</h2>
+    <p class="intro">พิมพ์เฉพาะดัชนี คั่นด้วยจุลภาคหรือเว้นวรรค เช่น <code>0, 3, 5</code> เรียงลำดับใดก็ได้</p>
+    <div class="grid">
+      <div class="field"><label for="q9">9. หา Σm ของ <code>F(A,B,C,D) = AB' + BC + ACD'</code></label><input type="text" id="q9" maxlength="80" autocomplete="off"></div>
+      <div class="field"><label for="q10">10. หา ΠM ของ <code>F(A,B,C,D) = AB' + BC + ACD'</code></label><input type="text" id="q10" maxlength="80" autocomplete="off"></div>
+      <div class="field"><label for="q11">11. แปลง <code>F(W,X,Y,Z) = Σm(1, 5, 7, 11, 12, 14, 15)</code> เป็น ΠM</label><input type="text" id="q11" maxlength="80" autocomplete="off"></div>
+    </div>
+  </section>
+  <section id="simplify" class="lab" aria-labelledby="simplify-title">
+    <h2 id="simplify-title"><span class="section-num">04</span>ลดรูปวงจรลอจิก</h2>
+    <p class="intro">เขียนนิพจน์ที่ให้ผลเท่าเดิมและมีจำนวนลิเทอรัลน้อยที่สุด โดยนับการปรากฏของตัวแปรแต่ละครั้ง</p>
+    <div class="grid">
+      <div class="field"><label for="q12">12. ลดรูป <code>XYZ + X'Y + XYZ'</code></label><input type="text" id="q12" maxlength="160" spellcheck="false" autocomplete="off"></div>
+      <div class="field"><label for="q13">13. ลดรูป <code>(X + Y)'(X' + Y')'</code></label><input type="text" id="q13" maxlength="160" spellcheck="false" autocomplete="off"></div>
+    </div>
+  </section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ">
+    <div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div>
+    <output class="score" id="score" role="status">คะแนนยังไม่ถูกคำนวณ</output>
+  </section>
+</form>
+<footer>อ้างอิงสไลด์บทที่ 3 พีชคณิตบูลีน: ทฤษฎีพื้นฐานและการออกแบบระบบดิจิทัล</footer>
+</main>
+<script>
+'use strict';
+const byId = (id) => document.getElementById(id);
+const presets = {
+  demorgan: ["(A + B)'", "A'B'"],
+  forms: ['AB + AC', 'A(B + C)'],
+  canonical: ["AB' + BC + ACD'", ''],
+  reduce: ["XYZ + X'Y + XYZ'", 'Y'],
+};
+
+function parseExpression(source) {
+  const text = source.toUpperCase().replace(/\s/g,'').replace(/[′’]/g,"'").replace(/[·⋅×∧]/g,'*').replace(/∨/g,'+');
+  if (!text || text.length > 160 || /[^A-Z01+*()']/.test(text)) throw new Error('syntax');
+  let i = 0;
+  function factor() {
+    const token = text[i++];
+    let node;
+    if (token === '(') {
+      node = sum();
+      if (text[i++] !== ')') throw new Error('syntax');
+    } else if (token && /^[A-Z01]$/.test(token)) {
+      node = {op:'atom', value:token};
+    } else {
+      throw new Error('syntax');
+    }
+    while (text[i] === "'") {
+      i += 1;
+      node = {op:'not', child:node};
+    }
+    return node;
+  }
+  function product() {
+    const children = [factor()];
+    while (i < text.length && /^[A-Z01(*]$/.test(text[i])) {
+      if (text[i] === '*') i += 1;
+      children.push(factor());
+    }
+    return combine('and',children);
+  }
+  function sum() {
+    const children = [product()];
+    while (text[i] === '+') {
+      i += 1;
+      children.push(product());
+    }
+    return combine('or',children);
+  }
+  const node = sum();
+  if (i !== text.length) throw new Error('syntax');
+  return node;
+}
+
+function combine(op,children) {
+  if (children.length === 1) return children[0];
+  return {op, children:children.flatMap(child=>child.op === op ? child.children : [child])};
+}
+function isVariable(token) {
+  return /^[A-Z]$/.test(token);
+}
+function evaluate(node,bits) {
+  if (node.op === 'atom') return isVariable(node.value) ? bits[node.value] : Number(node.value);
+  if (node.op === 'not') return 1 - evaluate(node.child,bits);
+  const test = child=>evaluate(child,bits) === 1;
+  return Number(node.op === 'and' ? node.children.every(test) : node.children.some(test));
+}
+function variableList(...nodes) {
+  const names = new Set();
+  function visit(node) {
+    if (node.op === 'atom' && isVariable(node.value)) names.add(node.value);
+    if (node.op === 'not') visit(node.child);
+    if (node.children) node.children.forEach(visit);
+  }
+  nodes.forEach(visit);
+  return Array.from(names).sort();
+}
+function tableRows(names) {
+  return Array.from({length:2 ** names.length},(_,i)=>
+    Object.fromEntries(names.map((name,j)=>[name,(i >> (names.length - j - 1)) & 1])),
+  );
+}
+function literal(node) {
+  return node.op === 'atom' || (node.op === 'not' && node.child.op === 'atom' && isVariable(node.child.value));
+}
+function standardForm(node,outerOp,innerOp) {
+  const terms = node.op === outerOp ? node.children : [node];
+  return terms.every(term=>literal(term) || (term.op === innerOp && term.children.every(literal)));
+}
+function countLiterals(node) {
+  if (node.op === 'atom') return Number(isVariable(node.value));
+  if (node.op === 'not') return countLiterals(node.child);
+  return node.children.reduce((total,child)=>total + countLiterals(child),0);
+}
+function canonicalIndices(values,bit) {
+  return values.flatMap((value,i)=>value === bit ? [i] : []);
+}
+function parseIndices(input) {
+  const value = input.trim();
+  if (!/^\d{1,2}(?:(?:\s*,\s*|\s+)\d{1,2})*$/.test(value)) return null;
+  const indices = value.split(/[\s,]+/).map(Number);
+  if (indices.some(i=>i > 15) || new Set(indices).size !== indices.length) return null;
+  return indices.sort((a,b)=>a-b);
+}
+
+let names = [];
+let activeIndex = 0;
+let rows = [];
+let valuesF = [];
+let valuesG = null;
+let truthRows = [];
+const makeCell = (tag,text) => {
+  const cell = document.createElement(tag);
+  cell.textContent = text;
+  return cell;
+};
+
+function renderSelection() {
+  const bits = rows[activeIndex];
+  for (const button of byId('switches').children) {
+    const name = button.dataset.variable;
+    button.textContent = name + ' = ' + bits[name];
+    button.setAttribute('aria-pressed',String(bits[name] === 1));
+  }
+  for (const [i,row] of truthRows.entries()) {
+    row.dataset.active = String(i === activeIndex);
+    row.firstElementChild.firstElementChild.setAttribute('aria-pressed',String(i === activeIndex));
+  }
+  const output = byId('current');
+  output.textContent = 'แถว ' + activeIndex + ' · F = ' + valuesF[activeIndex] + (valuesG ? ' · G = ' + valuesG[activeIndex] : '');
+  if (names.length) {
+    const minterm = names.map(name=>bits[name] ? name : name + "'").join('');
+    const maxterm = names.map(name=>bits[name] ? name + "'" : name).join(' + ');
+    output.append(makeCell('code','m' + activeIndex + ' = ' + minterm + ' · M' + activeIndex + ' = (' + maxterm + ')'));
+  }
+}
+function renderSimulator() {
+  let f, g;
+  try {
+    f = parseExpression(byId('expr-f').value);
+    if (byId('expr-g').value.trim()) g = parseExpression(byId('expr-g').value);
+    names = variableList(...(g ? [f,g] : [f]));
+    if (names.length > 4) throw new Error('variables');
+  } catch (error) {
+    for (const id of ['switches','truth-head','truth-body','canonical-output']) byId(id).replaceChildren();
+    byId('current').textContent = 'รอสมการที่ถูกต้อง';
+    byId('comparison').textContent = error.message === 'variables' ? 'ใช้ตัวแปรรวมกันไม่เกิน 4 ตัว' : 'ตรวจวงเล็บ ตัวดำเนินการ และนิพจน์ของ F และ G';
+    return;
+  }
+  rows = tableRows(names);
+  valuesF = rows.map(bits=>evaluate(f,bits));
+  valuesG = g ? rows.map(bits=>evaluate(g,bits)) : null;
+  activeIndex = Math.min(activeIndex,rows.length - 1);
+
+  const switches = names.map((name,i)=>{
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'control';
+    button.dataset.variable = name;
+    button.setAttribute('aria-label','อินพุต ' + name);
+    button.addEventListener('click',()=>{
+      activeIndex ^= 1 << (names.length - i - 1);
+      renderSelection();
+    });
+    return button;
+  });
+  byId('switches').replaceChildren(...switches);
+
+  const head = document.createElement('tr');
+  for (const name of ['ดัชนี',...names,'F',...(g ? ['G'] : [])]) {
+    const cell = makeCell('th',name);
+    cell.scope = 'col';
+    head.append(cell);
+  }
+  byId('truth-head').replaceChildren(head);
+  truthRows = rows.map((bits,i)=>{
+    const row = document.createElement('tr');
+    const first = document.createElement('td');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'control';
+    button.textContent = i;
+    button.setAttribute('aria-label','เลือกแถว ' + i);
+    button.addEventListener('click',()=>{
+      activeIndex = i;
+      renderSelection();
+    });
+    first.append(button);
+    row.append(first);
+    for (const value of [...Object.values(bits),valuesF[i],...(g ? [valuesG[i]] : [])]) row.append(makeCell('td',value));
+    return row;
+  });
+  byId('truth-body').replaceChildren(...truthRows);
+
+  const different = valuesG ? valuesF.flatMap((value,i)=>value !== valuesG[i] ? [i] : []) : [];
+  byId('comparison').textContent = !g ? 'ตารางความจริงของ F' : different.length
+    ? 'F และ G ให้ผลต่างกันที่แถว ' + different.join(', ')
+    : 'F และ G สมมูลกันทุกแถว';
+  const canonical = document.createElement('code');
+  canonical.textContent = 'F = Σm(' + canonicalIndices(valuesF,1).join(', ') + ') = ΠM(' + canonicalIndices(valuesF,0).join(', ') + ')';
+  byId('canonical-output').replaceChildren(canonical);
+  renderSelection();
+}
+function loadPreset() {
+  const [f,g] = presets[byId('preset').value];
+  byId('expr-f').value = f;
+  byId('expr-g').value = g;
+  activeIndex = 0;
+  renderSimulator();
+}
+
+const firstForm = "(W + XY')(X + YZ)";
+const secondForm = "XY + (W' + Y'Z')(Z' + X'Y')";
+const questions = [
+  {answer:'1',hint:"ตามสัจพจน์ส่วนเติมเต็ม X หรือ X' ต้องเป็น 1 อย่างน้อยหนึ่งค่า"},
+  {answer:'a',hint:'สลับ AND กับ OR และสลับ 0 กับ 1 พร้อมกัน'},
+  {target:"(XYZ + X'Y'Z')'",hint:'ทำส่วนเติมเต็มของผลบวก แล้วใช้ De Morgan กับแต่ละพจน์คูณ'},
+  {target:"((X + Y')(Y + Z')(Z + X'))'",hint:'เปลี่ยนผลคูณของสามวงเล็บเป็นผลบวกของส่วนเติมเต็มแต่ละวงเล็บ'},
+  {target:firstForm,form:'sop',hint:'แจกแจงผลคูณระหว่างวงเล็บให้เป็นผลบวกของพจน์คูณ'},
+  {target:firstForm,form:'pos',hint:"ใช้ X + YZ = (X + Y)(X + Z) และใช้กฎเดียวกันกับ W + XY'"},
+  {target:secondForm,form:'sop',hint:'คูณสองวงเล็บก่อน แล้วรวมทุกพจน์ด้วย OR'},
+  {target:secondForm,form:'pos',hint:'ใช้ A + BC = (A + B)(A + C) เพื่อแยกตัวประกอบ แล้วกระจายต่อจนเหลือพจน์ OR ในแต่ละวงเล็บ'},
+  {indices:[6,7,8,9,10,11,14,15],hint:'เลือกแถวที่ F = 1 โดยอ่าน ABCD จากบิตซ้ายไปขวา'},
+  {indices:[0,1,2,3,4,5,12,13],hint:'เลือกแถวที่ F = 0 โดยอ่าน ABCD จากบิตซ้ายไปขวา'},
+  {indices:[0,2,3,4,6,8,9,10,13],hint:'ใช้ดัชนีจาก 0 ถึง 15 ที่เหลือหลังตัดสมาชิกใน Σm ออก'},
+  {target:'Y',allowed:['X','Y','Z'],maxLiterals:1,hint:"ดึง XY ออกจาก XYZ + XYZ' แล้วใช้ Z + Z' = 1"},
+  {target:'0',allowed:['X','Y'],maxLiterals:0,hint:'ใช้ De Morgan กับแต่ละวงเล็บ แล้วหาตัวแปรที่คูณกับส่วนเติมเต็มของตัวเอง'},
+];
+for (const question of questions) {
+  if (question.target) {
+    question.expected = parseExpression(question.target);
+    question.names = question.allowed ?? variableList(question.expected);
+  }
+}
+
+function checkAnswer(question,input) {
+  if (!input.trim()) return {missing:true};
+  if (question.answer) return {correct:input === question.answer};
+  if (question.indices) {
+    const indices = parseIndices(input);
+    if (!indices) return {message:'กรอกดัชนี 0–15 โดยไม่ใส่เลขซ้ำ'};
+    return {correct:indices.join(',') === question.indices.join(',')};
+  }
+  let node;
+  try {
+    node = parseExpression(input);
+  } catch {
+    return {message:'ตรวจรูปแบบนิพจน์และวงเล็บ แล้วตอบเฉพาะนิพจน์'};
+  }
+  if (variableList(node).some(name=>!question.names.includes(name))) return {message:'ใช้เฉพาะตัวแปรที่ปรากฏในโจทย์'};
+  const equivalent = tableRows(question.names).every(bits=>evaluate(node,bits) === evaluate(question.expected,bits));
+  if (!equivalent) return {correct:false};
+  if (question.form === 'sop' && !standardForm(node,'or','and')) return {message:'ฟังก์ชันสมมูล แต่ยังต้องเขียนเป็น SOP'};
+  if (question.form === 'pos' && !standardForm(node,'and','or')) return {message:'ฟังก์ชันสมมูล แต่ยังต้องเขียนเป็น POS'};
+  if (question.maxLiterals !== undefined && countLiterals(node) > question.maxLiterals) return {message:'ฟังก์ชันสมมูล แต่ยังลดจำนวนลิเทอรัลได้อีก'};
+  return {correct:true};
+}
+
+const answers = questions.map((_,i)=>byId('q' + (i + 1)));
+const feedback = answers.map((field,i)=>{
+  const output = document.createElement('span');
+  output.id = 'feedback-' + (i + 1);
+  output.className = 'feedback';
+  field.setAttribute('aria-describedby',output.id);
+  field.parentElement.append(output);
+  return output;
+});
+byId('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score = 0;
+  let incomplete = 0;
+  for (const [i,question] of questions.entries()) {
+    const result = checkAnswer(question,answers[i].value);
+    if (result.correct) score += 1;
+    if (result.missing) incomplete += 1;
+    feedback[i].dataset.state = result.correct ? 'correct' : 'wrong';
+    feedback[i].textContent = result.correct ? 'ถูกต้อง' : result.missing ? 'กรุณาตอบข้อนี้' : result.message ?? 'ลองอีกครั้ง — ' + question.hint;
+  }
+  byId('score').textContent = 'คะแนน ' + score + ' / ' + questions.length + (incomplete ? ' · ยังตอบไม่ครบ ' + incomplete + ' ข้อ' : '');
+});
+byId('quiz').addEventListener('input',event=>{
+  const i = answers.indexOf(event.target);
+  if (i < 0) return;
+  feedback[i].textContent = '';
+  byId('score').textContent = 'กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  feedback.forEach(item=>item.textContent = '');
+  byId('score').textContent = 'คะแนนยังไม่ถูกคำนวณ';
+});
+byId('preset').addEventListener('change',loadPreset);
+for (const id of ['expr-f','expr-g']) byId(id).addEventListener('input',renderSimulator);
+loadPreset();
+</script>
+</body>
+</html>

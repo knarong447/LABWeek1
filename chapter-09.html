@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Latches, Digital Pulses &amp; Clock Signals | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+
+.chart{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:190px}
+.due-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.due-fields label{font-size:.9rem}
+.flag{display:block;font-size:.88rem}.flag[data-pass=true]{color:#75f6cd}.flag[data-pass=false]{color:#ffd58f}
+.snapshot{min-height:65px}.quick-table td,.quick-table th{padding:3px 6px}
+@media(max-width:360px){.due-fields{grid-template-columns:1fr}}
+
+.bits{display:flex;flex-wrap:wrap;gap:7px}.bits .control{min-width:74px}
+.grid-small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid-small .field{align-content:start}
+.sticky-col thead th{min-width:42px}.sticky-col td,.sticky-col th{padding:4px}.sticky-col select{max-width:100%;font:700 .85rem ui-monospace,monospace;color:var(--ink);background:#fff;border:1px solid #9aaabd;border-radius:5px}
+.sticky-col td[data-match=true]{background:#def7ef}.sticky-col td[data-match=false]{background:#ffe5da}
+.legend{display:flex;flex-wrap:wrap;gap:12px}
+#pred-result:empty{display:none}
+
+.signal-pair{display:flex;flex-wrap:wrap;gap:8px}.signal-pair button{min-width:76px}
+.chart canvas{height:178px}.notice{font-size:.9rem;color:var(--muted)}
+#pulse-chart{height:200px}.panel:has(.inputs-top){align-content:start}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell">
+  <div class="brand">LABDigital / สัปดาห์ที่ 9</div>
+  <div class="hero-grid">
+    <div><h1>Latches, Digital Pulses &amp; Clock Signals</h1><p>จากวงจรป้อนกลับสู่การวัดพัลส์ดิจิทัลและการรับข้อมูลตามขอบสัญญาณนาฬิกา</p></div>
+    <div class="hero-note" aria-hidden="true"><code>NAND: Active LOW</code><code>NOR: Active HIGH</code><code>Rise 10% → 90% · Width 50%</code></div>
+  </div>
+</div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#latch">แลตช์ป้อนกลับ</a><a href="#pulse">วัดพัลส์</a><a href="#clock">ขอบ Clock</a><a href="#timing">Setup/Hold</a><a href="#quiz">แบบทดสอบ</a></nav>
+
+<section class="lab" id="latch" aria-labelledby="latch-title">
+  <h2 id="latch-title"><span class="section-num">01</span>ประกอบและทดลอง NAND / NOR Latch</h2>
+  <p class="intro">เลือกชนิดเกต ต่อวงป้อนกลับทั้งสองเส้น แล้วทดลอง Set, Hold, Reset และสถานะต้องห้าม</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="latch-kind">เกตที่ใช้</label><select id="latch-kind"><option value="nand">NAND · Active LOW</option><option value="nor">NOR · Active HIGH</option></select></div>
+      <div class="signal-pair" role="group" aria-label="การเชื่อมวงป้อนกลับ"><button type="button" id="link-up" class="control" aria-pressed="false">เกตล่าง → เกตบน</button><button type="button" id="link-down" class="control" aria-pressed="false">เกตบน → เกตล่าง</button></div>
+      <div class="field"><label for="latch-input" id="pair-label">ระดับสัญญาณทั้งสองขา</label><select id="latch-input"><option>00</option><option>01</option><option>10</option><option>11</option></select></div>
+      <div class="inline"><button type="button" id="preset-set" class="control">Set</button><button type="button" id="preset-hold" class="control">Hold</button><button type="button" id="preset-reset" class="control">Reset</button><button type="button" id="preset-invalid" class="control">ลองกรณีต้องห้าม</button></div>
+      <output id="latch-status" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack">
+      <div class="chart"><canvas id="latch-chart" role="img" aria-label="ผัง NAND หรือ NOR สองเกตที่ต่อป้อนกลับไขว้"></canvas></div>
+      <p class="hint">เส้นประคือวงป้อนกลับที่ยังไม่ได้ต่อ เส้นไขว้กลางภาพผ่านกันโดยไม่มีจุดเชื่อม</p>
+      <div class="table-wrap"><table class="quick-table" aria-label="ตารางการควบคุมแลตช์"><thead><tr><th scope="col">ระดับทั้งสองขา</th><th scope="col">ผลเมื่อป้อนกลับครบ</th></tr></thead><tbody id="latch-table"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="pulse" aria-labelledby="pulse-title">
+  <h2 id="pulse-title"><span class="section-num">02</span>อ่าน Rise Time, Fall Time และ Pulse Width</h2>
+  <p class="intro">กำหนดเวลาที่พัลส์ตัดระดับ 10% และ 90% ทั้งสองขอบ กราฟประมาณช่วงเปลี่ยนระดับเป็นเส้นตรงเพื่อหาจุดตัด 50%</p>
+  <div class="grid">
+    <div class="panel stack inputs-top">
+      <div class="due-fields">
+        <div class="field"><label for="rise10">ขาขึ้นที่ 10% (ns)</label><input type="number" id="rise10" min="0" max="500" step="1" value="10"></div>
+        <div class="field"><label for="rise90">ขาขึ้นที่ 90% (ns)</label><input type="number" id="rise90" min="0" max="500" step="1" value="20"></div>
+        <div class="field"><label for="fall90">ขาลงที่ 90% (ns)</label><input type="number" id="fall90" min="0" max="500" step="1" value="60"></div>
+        <div class="field"><label for="fall10">ขาลงที่ 10% (ns)</label><input type="number" id="fall10" min="0" max="500" step="1" value="72"></div>
+      </div>
+      <div class="inline"><button id="pulse-default" class="control" type="button">พัลส์ตัวอย่าง</button><button id="pulse-slow" class="control" type="button">ลองขอบช้าลง</button></div>
+      <output id="pulse-result" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel"><div class="chart"><canvas id="pulse-chart" role="img" aria-label="กราฟพัลส์ที่แสดงจุดตัดระดับ 10%, 50% และ 90%"></canvas></div></div>
+  </div>
+</section>
+
+<section class="lab" id="clock" aria-labelledby="clock-title">
+  <h2 id="clock-title"><span class="section-num">03</span>ทดลองขอบขาขึ้น (PGT) และขอบขาลง (NGT)</h2>
+  <p class="intro">สลับ D และ CLK แยกกัน แล้วสังเกตว่า D Flip-Flop สองตัวอ่าน D คนละขอบ กดโหลดตัวอย่างเพื่อดูรูปคลื่นสองคาบ</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="inline"><button id="clock-d" type="button" class="control" aria-label="ระดับ D สูง" aria-pressed="false">D = 0</button><button id="clock-switch" type="button" class="control" aria-label="ระดับ CLK สูง" aria-pressed="false">CLK = 0</button></div>
+      <div class="inline"><button id="clock-demo" type="button" class="control">โหลดตัวอย่าง 2 คาบ</button><button id="clock-reset" type="button" class="control">เริ่มต้นใหม่</button></div>
+      <output id="clock-result" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack"><div class="chart"><canvas id="clock-chart" role="img" aria-label="แผนภาพ D, CLK, Q ขาขึ้น และ Q ขาลง"></canvas></div><p class="hint">แกนนอนเป็นลำดับเหตุการณ์ เปรียบเทียบกับ SR Latch ที่ตอบสนองเมื่อระดับ S/R เปลี่ยนโดยไม่รอ Clock</p></div>
+  </div>
+</section>
+<section class="lab" id="timing" aria-labelledby="timing-title">
+  <h2 id="timing-title"><span class="section-num">04</span>หน้าต่าง Setup/Hold</h2>
+  <p class="intro">ตั้งขอบ Clock ที่เวลา 0 ns แล้วเลื่อนจังหวะที่ D เปลี่ยนจาก 0 เป็น 1 เพื่อตรวจว่าอยู่ในช่วงที่ต้องคงค่าหรือไม่</p>
+  <div class="grid">
+    <div class="panel stack inputs-top">
+      <div class="due-fields">
+        <div class="field"><label for="setup">Setup ขั้นต่ำ (ns)</label><input type="number" id="setup" min="1" max="50" step="1" value="8"></div>
+        <div class="field"><label for="hold">Hold ขั้นต่ำ (ns)</label><input type="number" id="hold" min="1" max="50" step="1" value="4"></div>
+        <div class="field"><label for="change-time">เวลาที่ D เปลี่ยน (ns)</label><input type="number" id="change-time" min="-70" max="70" step="1" value="-12"></div>
+        <div class="field"><label for="timing-edge">ขอบที่ใช้อ่าน D</label><select id="timing-edge"><option value="rise">PGT · ขาขึ้น</option><option value="fall">NGT · ขาลง</option></select></div>
+      </div>
+      <div class="inline"><button id="timing-pass" class="control" type="button">กรณีผ่าน</button><button id="timing-setup" class="control" type="button">ผิด Setup</button><button id="timing-hold" class="control" type="button">ผิด Hold</button></div>
+      <output id="timing-result" class="readout" aria-live="polite"></output>
+    </div>
+    <div class="panel stack"><div class="chart"><canvas id="timing-chart" role="img" aria-label="กราฟแสดงช่วง Setup/Hold และตำแหน่งที่ D เปลี่ยน"></canvas></div><p class="hint">พื้นที่แรเงาคือช่วงที่ D ต้องคงค่า ค่า X แทนผลที่ไม่สามารถรับประกันได้</p></div>
+  </div>
+</section>
+
+<form id="quiz"><section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายบท</h2><div class="grid" id="questions"></div></section>
+<section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section></form>
+<footer>อ้างอิงสไลด์สัปดาห์ที่ 9 Latches, Digital Pulses, and Clock Signals</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const make=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const option=(value,text)=>Object.assign(make('option',text),{value});
+
+function chart(id) {
+  const canvas=byId(id);
+  const {width,height}=canvas.getBoundingClientRect();
+  if (!width || !height) return null;
+  const scale=window.devicePixelRatio || 1;
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  return {ctx,width,height};
+}
+function drawLatch(kind,wires,word,q,bar) {
+  const frame=chart('latch-chart');
+  if (!frame) return;
+  const {ctx,width,height}=frame;
+  const scale=Math.min(width/300,height/165);
+  ctx.translate((width-300*scale)/2,(height-165*scale)/2);
+  ctx.scale(scale,scale);
+  ctx.lineWidth=2;
+  ctx.font='13px system-ui';
+  const text=(label,x,y)=>{ctx.fillStyle='#e5f2ff';ctx.fillText(label,x,y);};
+  const wire=(points,live=true)=>{
+    ctx.strokeStyle=live?'#75f6cd':'#8094ae';
+    ctx.setLineDash(live?[]:[4,4]);
+    ctx.beginPath();
+    points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  wire([[206,124],[220,124],[220,108],[92,53],[92,48],[114,48]],wires[0]);
+  wire([[206,41],[232,41],[232,65],[79,104],[79,117],[114,117]],wires[1]);
+  for (const [i,y] of [41,124].entries()) {
+    ctx.fillStyle='#203b56';
+    ctx.strokeStyle='#b9d4ea';
+    ctx.fillRect(114,y-19,92,38);
+    ctx.strokeRect(114,y-19,92,38);
+    text(kind.toUpperCase(),132,y+5);
+    const inY=y+(i?7:-7);
+    wire([[52,inY],[114,inY]]);
+    wire([[206,y],[246,y]]);
+    const input=i ? (kind==='nand'?'R̅':'R') : (kind==='nand'?'S̅':'S');
+    const outQ=kind==='nand'?i===0:i===1;
+    text(input+' = '+word[i],8,inY+5);
+    text((outQ?'Q':'Q̅')+' = '+(outQ?q:bar),250,y+5);
+  }
+}
+
+const latchWords = {
+  nand:{set:'01',hold:'11',reset:'10',invalid:'00'},
+  nor:{set:'10',hold:'00',reset:'01',invalid:'11'},
+};
+let wired=[false,false];
+let memory='X';
+function runLatch(kind,connected,word,previous) {
+  if (!connected) return {q:'X',bar:'X',event:'open'};
+  const codes=latchWords[kind];
+  if (word===codes.invalid) {
+    const q=kind==='nand'?'1':'0';
+    return {q,bar:q,event:'invalid'};
+  }
+  const q=word===codes.set?'1':word===codes.reset?'0':previous;
+  return {q,bar:q==='X'?'X':q==='1'?'0':'1',event:word===codes.set?'set':word===codes.reset?'reset':'hold'};
+}
+function refreshLatch() {
+  const kind=byId('latch-kind').value;
+  const input=byId('latch-input').value;
+  const state=runLatch(kind,wired.every(Boolean),input,memory);
+  memory=state.event==='invalid'?'X':state.q;
+  const messages={
+    open:'ต่อวงป้อนกลับให้ครบก่อนทดสอบการเก็บสถานะ',
+    invalid:'สถานะต้องห้าม · หลังปล่อยทั้งคู่เป็น Hold พร้อมกัน ผลอาจไม่แน่นอน',
+    set:'Set · เก็บ 1',
+    reset:'Reset · เก็บ 0',
+    hold:state.q==='X'?'Hold · ยังระบุค่าที่เก็บไม่ได้ ให้ลอง Set หรือ Reset':'Hold · คงค่าเดิม',
+  };
+  for (const [i,id] of ['link-up','link-down'].entries()) byId(id).setAttribute('aria-pressed',String(wired[i]));
+  byId('latch-status').textContent='Q = '+state.q+' · Q̅ = '+state.bar+' · '+messages[state.event];
+  byId('pair-label').textContent=kind==='nand'?'ระดับทั้งสองขา (S̅, R̅)':'ระดับทั้งสองขา (S, R)';
+  const table=byId('latch-table');
+  table.replaceChildren(...Object.entries(latchWords[kind]).map(([event,word])=>{
+    const row=make('tr');
+    row.dataset.active=String(word===input);
+    const labels={set:'Set: Q = 1',hold:'Hold: เก็บสถานะเดิม',reset:'Reset: Q = 0',invalid:kind==='nand'?'ต้องห้าม: Q และ Q̅ เป็น 1':'ต้องห้าม: Q และ Q̅ เป็น 0'};
+    row.append(make('td',word),make('td',labels[event]));return row;
+  }));
+  drawLatch(kind,wired,input,state.q,state.bar);
+}
+function newLatch() {
+  wired=[false,false];
+  memory='X';
+  byId('latch-input').value=latchWords[byId('latch-kind').value].hold;
+  refreshLatch();
+}
+for (const [i,id] of ['link-up','link-down'].entries()) byId(id).addEventListener('click',()=>{wired[i]=!wired[i];refreshLatch();});
+for (const event of ['set','hold','reset','invalid']) byId('preset-'+event).addEventListener('click',()=>{
+  byId('latch-input').value=latchWords[byId('latch-kind').value][event];refreshLatch();
+});
+byId('latch-kind').addEventListener('change',newLatch);
+byId('latch-input').addEventListener('change',refreshLatch);
+function draw(id,lanes,domain,ticks,windowBand) {
+  const canvas=byId(id);
+  const {width,height}=canvas.getBoundingClientRect();
+  if (!width || !height) return;
+  const scale=window.devicePixelRatio || 1;
+  canvas.width=Math.round(width*scale);
+  canvas.height=Math.round(height*scale);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  const left=65, right=width-19, top=10, bottom=height-24;
+  const x=t=>left+(right-left)*(t-domain[0])/(domain[1]-domain[0]);
+  if (windowBand) {
+    ctx.fillStyle='#90e6ff2a';
+    ctx.fillRect(x(windowBand[0]),top,x(windowBand[1])-x(windowBand[0]),bottom-top);
+  }
+  ctx.font='11px system-ui';
+  for (const [time,label] of ticks) {
+    ctx.strokeStyle=time === 0 && windowBand ? '#d3edff' : '#405671';
+    ctx.beginPath();ctx.moveTo(x(time),top);ctx.lineTo(x(time),bottom);ctx.stroke();
+    ctx.fillStyle='#dce9f3';ctx.textAlign='center';
+    ctx.fillText(label,x(time),height-5);
+  }
+  const size=(bottom-top)/lanes.length;
+  for (const [lane,[name,events]] of lanes.entries()) {
+    const y=bit=>top+size*(lane+(bit === 'X' ? .48 : bit ? .19 : .77));
+    ctx.textAlign='left';ctx.fillStyle='#dce9f3';ctx.fillText(name,1,y(0));
+    for (const [i,[time,bit]] of events.entries()) {
+      const end = events[i+1] ?? [domain[1],bit];
+      ctx.strokeStyle = bit === 'X' ? '#ffca80' : lane === 0 ? '#91e4ff' : '#75f6cd';
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x(time),y(bit));ctx.lineTo(x(end[0]),y(bit));
+      ctx.lineTo(x(end[0]),y(end[1]));ctx.stroke();
+    }
+  }
+}
+
+const pulseIds=['rise10','rise90','fall90','fall10'];
+function pulseMeasures(a,b,c,d) {
+  if (![a,b,c,d].every(n=>Number.isInteger(n)&&n>=0&&n<=500) || !(a<b&&b<c&&c<d)) return null;
+  const first=(a+b)/2;
+  const second=(c+d)/2;
+  return {rise:b-a,fall:d-c,width:second-first,first,second};
+}
+function renderPulse() {
+  const times=pulseIds.map(id=>byId(id).valueAsNumber);
+  const result=pulseMeasures(...times);
+  const output=byId('pulse-result');
+  const frame=chart('pulse-chart');
+  if (!result) {
+    output.textContent='ใช้จำนวนเต็ม 0–500 ns เรียงจากขาขึ้น 10%, ขาขึ้น 90%, ขาลง 90% ถึงขาลง 10% ตามลำดับ';
+    return;
+  }
+  output.replaceChildren(
+    make('code','Rise Time = '+result.rise+' ns'),
+    make('code','Fall Time = '+result.fall+' ns'),
+    make('code','Pulse Width (50%) = '+result.width+' ns'),
+    make('span','จุดตัด 50% อยู่ที่ '+result.first+' และ '+result.second+' ns'),
+  );
+  const [a,b,c,d]=times;
+  if (!frame) return;
+  const {ctx,width,height}=frame;
+  const pre=a-result.rise/8;
+  const post=d+result.fall/8;
+  const plateau=(c-b)/2;
+  const start=Math.min(0,pre)-2;
+  const end=post+Math.max(3,(post-pre)*.05);
+  const x=t=>42+(width-56)*(t-start)/(end-start);
+  const y=v=>height-28-(height-45)*v/100;
+  ctx.font='11px system-ui';
+  for (const level of [10,50,90]) {
+    ctx.strokeStyle=level===50?'#9dc0e2':'#415570';
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(36,y(level));ctx.lineTo(width-8,y(level));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#dce9f3';ctx.fillText(level+'%',2,y(level)+4);
+  }
+  ctx.strokeStyle='#75f6cd';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  [[start,0],[pre,0],[a,10],[b,90],[b+Math.min(result.rise/8,plateau),100],[c-Math.min(result.fall/8,plateau),100],[c,90],[d,10],[post,0],[end,0]].forEach(([t,v],i)=>i?ctx.lineTo(x(t),y(v)):ctx.moveTo(x(t),y(v)));
+  ctx.stroke();
+  ctx.textAlign='center';
+  for (const t of [result.first,result.second]) {
+    ctx.strokeStyle='#ffca80';
+    ctx.beginPath();ctx.moveTo(x(t),y(50));ctx.lineTo(x(t),height-20);ctx.stroke();
+    ctx.beginPath();ctx.arc(x(t),y(50),3,0,Math.PI*2);ctx.fillStyle='#ffca80';ctx.fill();
+  }
+  ctx.textAlign='left'; ctx.fillStyle='#dce9f3';ctx.fillText('เวลา (ns)',2,height-5);
+  if (x(result.second)-x(result.first)>50) {
+    ctx.textAlign='center';
+    for (const t of [result.first,result.second]) ctx.fillText(String(t),x(t),height-5);
+  } else {
+    ctx.textAlign='right';ctx.fillText(result.first+' / '+result.second,width-6,height-5);
+  }
+}
+const pulseExamples={'pulse-default':[10,20,60,72],'pulse-slow':[8,30,75,107]};
+for (const [id,values] of Object.entries(pulseExamples)) byId(id).addEventListener('click',()=>{
+  for (const [i,value] of values.entries()) byId(pulseIds[i]).value=String(value);
+  renderPulse();
+});
+for (const id of pulseIds) byId(id).addEventListener('input',renderPulse);
+
+let clockSamples;
+function clockTransitions(previous,d,clk) {
+  const rising=previous.clk===0&&clk===1;
+  const falling=previous.clk===1&&clk===0;
+  return {d,clk,pgt:rising?d:previous.pgt,ngt:falling?d:previous.ngt,edge:rising?'PGT · ขอบขาขึ้น':falling?'NGT · ขอบขาลง':'D เปลี่ยนระหว่างขอบ'};
+}
+function clockStep(d,clk) {
+  clockSamples=[...clockSamples,clockTransitions(clockSamples.at(-1),d,clk)].slice(-10);
+}
+function refreshClock() {
+  const last=clockSamples.at(-1);
+  for (const [id,signal,value] of [['clock-d','D',last.d],['clock-switch','CLK',last.clk]]) {
+    byId(id).textContent=signal+' = '+value;
+    byId(id).setAttribute('aria-pressed',String(Boolean(value)));
+  }
+  byId('clock-result').textContent='Q(PGT) = '+last.pgt+' · Q(NGT) = '+last.ngt+' · '+last.edge;
+  const lanes=[['D','d'],['CLK','clk'],['Q(PGT)','pgt'],['Q(NGT)','ngt']].map(([name,key])=>[name,clockSamples.map((sample,i)=>[i,sample[key]])]);
+  draw('clock-chart',lanes,[0,Math.max(clockSamples.length,5)],clockSamples.map((sample,i)=>[i,String(i)]));
+}
+function resetClock() {
+  clockSamples=[{d:0,clk:0,pgt:0,ngt:0,edge:'เริ่มต้น'}];
+  refreshClock();
+}
+byId('clock-d').addEventListener('click',()=>{
+  const {d,clk}=clockSamples.at(-1);clockStep(1-d,clk);refreshClock();
+});
+byId('clock-switch').addEventListener('click',()=>{
+  const {d,clk}=clockSamples.at(-1);clockStep(d,1-clk);refreshClock();
+});
+byId('clock-reset').addEventListener('click',resetClock);
+byId('clock-demo').addEventListener('click',()=>{
+  resetClock();
+  for (const [d,clk] of [[1,0],[1,1],[0,1],[0,0],[1,0],[1,1],[0,1],[0,0]]) clockStep(d,clk);
+  refreshClock();
+});
+
+function timingSample(setup,hold,time) {
+  if (time<=-setup) return {q:1,status:'pass'};
+  if (time>=hold) return {q:0,status:'pass'};
+  return {q:'X',status:time<0?'setup':time>0?'hold':'edge'};
+}
+const timingIds=['setup','hold','change-time'];
+function renderTiming() {
+  const [setup,hold,time]=timingIds.map(id=>byId(id).valueAsNumber);
+  const output=byId('timing-result');
+  if (![setup,hold].every(n=>Number.isInteger(n)&&n>=1&&n<=50)||!Number.isInteger(time)||time < -70||time > 70) {
+    output.textContent='กรอก Setup และ Hold 1–50 ns และเวลาที่ D เปลี่ยน −70 ถึง 70 ns';
+    chart('timing-chart');
+    return;
+  }
+  const {q,status}=timingSample(setup,hold,time);
+  const edge=byId('timing-edge').value==='rise'?1:0;
+  const left=Math.min(-setup,time,0)-6, right=Math.max(hold,time,0)+6;
+  draw('timing-chart',[
+    ['D',[[left,0],[time,1]]],
+    ['CLK',[[left,1-edge],[0,edge]]],
+  ],[left,right],[[-setup,'−'+setup],[0,'0'],[hold,'+'+hold]],[-setup,hold]);
+  const reason={pass:'D คงที่ตลอดหน้าต่างที่กำหนด',setup:'ละเมิด Setup · D เปลี่ยนใกล้ขอบด้านก่อนรับข้อมูล',hold:'ละเมิด Hold · D เปลี่ยนเร็วเกินไปหลังขอบ',edge:'D เปลี่ยนตรงกับขอบรับข้อมูล'};
+  output.replaceChildren(make('code','หน้าต่าง: −'+setup+' ถึง +'+hold+' ns'),make('span','ผลที่รับได้: Q = '+q+' · '+reason[status]));
+}
+for (const [id,time] of [['timing-pass',-12],['timing-setup',-3],['timing-hold',2]]) byId(id).addEventListener('click',()=>{
+  byId('setup').value='8';byId('hold').value='4';byId('change-time').value=String(time);renderTiming();
+});
+for (const id of [...timingIds,'timing-edge']) byId(id).addEventListener('input',renderTiming);
+
+const questions=[
+  ['ส่วนใดทำให้วงจรแลตช์จำสถานะได้',['การป้อนเอาต์พุตกลับเป็นอินพุตของอีกเกต','การเพิ่มอัตรา Clock','การอ่านเอาต์พุตครั้งเดียว'],0,'ลองตัดวงป้อนกลับเส้นใดเส้นหนึ่งในแบบจำลอง'],
+  ['NAND Latch แบบ Active LOW เก็บค่าเดิมเมื่อ S̅ R̅ เป็นคู่ใด',['00','01','11'],2,'ทั้งขา Set และ Reset ต้องอยู่ในระดับไม่ทำงาน'],
+  ['ถ้า NAND Latch มี S̅ = 0 และ R̅ = 1 จะเกิดอะไรขึ้น',['Set: Q = 1','Reset: Q = 0','Hold'],0,'S̅ เป็นขา Set ที่ทำงานเมื่อระดับต่ำ'],
+  ['ถ้า NAND Latch มี S̅ = R̅ = 0 ขณะป้อนกลับครบ สถานะเอาต์พุตเป็นอย่างไร',['Q = Q̅ = 0','Q = Q̅ = 1 และเป็นเงื่อนไขต้องห้าม','Q = 1 และ Q̅ = 0'],1,'NAND ให้ผลเป็น 1 เมื่ออินพุตตัวใดตัวหนึ่งเป็น 0'],
+  ['NOR Latch แบบ Active HIGH เก็บค่าเดิมเมื่อ S R เป็นคู่ใด',['00','01','11'],0,'ทั้งขา Set และ Reset อยู่ในระดับต่ำ'],
+  ['ถ้า NOR Latch มี S = 0 และ R = 1 จะเกิดอะไรขึ้น',['Set: Q = 1','Reset: Q = 0','สถานะต้องห้าม'],1,'R ทำงานเมื่อเป็น 1'],
+  ['เมื่อปล่อย S = R = 1 ของ NOR Latch กลับเป็น 00 พร้อมกัน ค่า Q ถัดไปควรพยากรณ์อย่างไร',['เป็น 0 เสมอ','เป็น 1 เสมอ','ผลไม่แน่นอน'],2,'เอาต์พุตทั้งสองออกจากเงื่อนไขต้องห้ามพร้อมกัน'],
+  ['Rise Time วัดจากระดับใดถึงระดับใดของสวิงสัญญาณ',['0% ถึง 100%','10% ถึง 90%','90% ถึง 10%'],1,'ดูจุดตัดสองระดับที่ขาขึ้น'],
+  ['พัลส์ตัดระดับ 90% ที่ขาลงเวลา 60 ns และตัด 10% เวลา 72 ns ค่า Fall Time เป็นเท่าใด',['6 ns','12 ns','132 ns'],1,'ลบเวลาแรกออกจากเวลาหลัง'],
+  ['ถ้าขาขึ้นตัดระดับ 50% ที่ 15 ns และขาลงตัดระดับ 50% ที่ 66 ns ความกว้างพัลส์เท่าใด',['51 ns','66 ns','81 ns'],0,'วัดจากจุด 50% ขาขึ้นไปยังจุด 50% ขาลง'],
+  ['การทำงานข้อใดเป็นตัวอย่างการตอบสนองแบบไม่ประสานเวลา',['SR Latch ที่ตอบสนองต่อ S/R โดยไม่รอ Clock','D Flip-Flop ที่รับข้อมูลเมื่อ Clock ขาขึ้น','รีจิสเตอร์ที่รอขอบ Transfer Clock'],0,'สังเกตว่ากิจกรรมใดไม่ต้องรอขอบสัญญาณ'],
+  ['PGT คือการเปลี่ยนของ Clock แบบใด',['1 → 0','0 → 1','คงที่ 1'],1,'Positive-going หมายถึงสัญญาณกำลังสูงขึ้น'],
+  ['ถ้าเป็น D Flip-Flop แบบ NGT และ D = 1 ที่ขอบขาลง Q จะรับอะไร',['0','1','X เสมอ'],1,'NGT ใช้ขอบขาลงรับค่า D'],
+  ['ถ้า Setup = 8 ns, Hold = 4 ns และ D เปลี่ยนเป็น 1 ที่ −3 ns จากขอบรับข้อมูล เกิดอะไรขึ้น',['ผ่านทั้งสองเงื่อนไข','ละเมิด Setup','ละเมิด Hold'],1,'เปรียบเทียบ 3 ns ก่อนขอบกับ Setup ขั้นต่ำ 8 ns'],
+  ['ถ้า Setup = 8 ns, Hold = 4 ns และ D เปลี่ยนจาก 0 เป็น 1 ที่ +6 ns หลังขอบ Q ที่รับ ณ ขอบคืออะไร',['0 และไม่ละเมิด Hold','1 เพราะ D เปลี่ยนในภายหลัง','X เพราะเปลี่ยนใกล้ขอบเกินไป'],0,'ณ ขอบ D ยังเป็น 0 และคงค่าเดิมนานเกิน Hold ขั้นต่ำ'],
+];
+const fields=questions.map(([text,choices],i)=>{
+  const id='q'+(i+1);
+  const input=make('select');
+  input.id=id;
+  input.replaceChildren(option('','เลือกคำตอบ'),...choices.map((text,j)=>option(String(j),text)));
+  const label=make('label',(i+1)+'. '+text);
+  label.htmlFor=id;
+  const feedback=make('span');
+  feedback.id=id+'-feedback';
+  feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const wrapper=make('div');
+  wrapper.className='field';
+  wrapper.append(label,input,feedback);
+  byId('questions').append(wrapper);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',event=>{
+  event.preventDefault();
+  let score=0,missing=0;
+  for(const [i,{input,feedback}] of fields.entries()){
+    const correct=input.value===String(questions[i][2]);
+    score+=Number(correct);
+    missing+=Number(input.value==='');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value===''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',event=>{
+  const field=fields.find(({input})=>input===event.target);
+  if (!field) return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+window.addEventListener('resize',()=>{refreshLatch();renderPulse();refreshClock();renderTiming();});
+newLatch();
+renderPulse();
+resetClock();
+renderTiming();
+</script>
+</body>
+</html>

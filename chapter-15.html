@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d31">
+<title>Top-Down Digital System Design | LABDigital</title>
+<style>
+:root{--navy:#101d31;--ink:#182842;--muted:#516179;--line:#dce5ec;--teal:#006c61;--mint:#75f6cd;--paper:#edf3f7;color:var(--ink);font:16px/1.6 system-ui,"Leelawadee UI",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.5rem);line-height:1.13;letter-spacing:-.04em}h2{font-size:1.42rem;line-height:1.35}h3{font-size:1.05rem}h2+p{margin-top:.45rem}a{color:inherit}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b55b06;outline-offset:3px}code{font:1em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.shell{width:min(1120px,calc(100% - 36px));margin:auto}.hero{background:var(--navy);color:white;padding:26px 0 39px}.brand{font:700 .85rem ui-monospace,monospace;letter-spacing:.14em;color:var(--mint)}.hero-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:24px;align-items:center;margin-top:22px}.hero p{margin-top:12px;color:#c0cfe1}.hero-note{padding:16px 20px;border:1px solid #39516a;border-radius:12px;background:#15273c;color:var(--mint)}.hero-note code{display:block;padding:3px 0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;text-decoration:none;border-radius:8px;border:1px solid var(--line);padding:8px 14px;font-weight:700}nav a:hover{color:var(--teal);border-color:var(--teal)}.lab{margin-bottom:18px;padding:clamp(14px,3vw,28px);background:white;border:1px solid var(--line);border-radius:16px;scroll-margin-top:12px}.intro,.hint{color:var(--muted)}.hint{font-size:.89rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}.panel{background:#f3f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.stack{display:grid;gap:11px}.field{display:grid;gap:5px;align-content:start}.field label{font-weight:700}.field select,.field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #9aaabd;border-radius:7px;color:var(--ink);background:white}.inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.control,.primary{padding:7px 12px;border:1px solid #7b90a6;border-radius:7px;color:var(--ink);background:white;font-weight:700}.control[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#00564d}.feedback{font-size:.88rem}.feedback:empty{display:none}.feedback[data-state=correct]{color:#006551}.feedback[data-state=wrong]{color:#a13819}.readout{display:grid;gap:4px;padding:10px 13px;border-radius:8px;background:var(--navy);color:#dce9f3;overflow-wrap:anywhere}.readout code{color:var(--mint)}.table-wrap{overflow:auto;max-height:19rem;border-radius:8px;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;background:white;text-align:center}th,td{padding:4px 5px;border-bottom:1px solid var(--line)}thead th{position:sticky;top:0;background:#e5eef4}tr[data-active=true] td{background:#d7f5ec;font-weight:700}td .control{padding:2px 8px}.result{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.score{font-weight:700}footer{color:var(--muted);font-size:.86rem;margin-bottom:25px}
+@media(max-width:700px){.hero-grid,.grid{grid-template-columns:1fr}.hero-note{display:none}.hero{padding-bottom:26px}}@media(max-width:390px){.shell{width:calc(100% - 22px)}}
+
+
+
+.chart{padding:8px;border-radius:8px;background:var(--navy)}canvas{display:block;width:100%;height:190px}
+.due-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.due-fields label{font-size:.9rem}
+.flag{display:block;font-size:.88rem}.flag[data-pass=true]{color:#75f6cd}.flag[data-pass=false]{color:#ffd58f}
+.snapshot{min-height:65px}.quick-table td,.quick-table th{padding:3px 6px}
+@media(max-width:360px){.due-fields{grid-template-columns:1fr}}
+
+.bits{display:flex;flex-wrap:wrap;gap:7px}.bits .control{min-width:74px}
+.grid-small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid-small .field{align-content:start}
+.sticky-col thead th{min-width:42px}.sticky-col td,.sticky-col th{padding:4px}.sticky-col select{max-width:100%;font:700 .85rem ui-monospace,monospace;color:var(--ink);background:#fff;border:1px solid #9aaabd;border-radius:5px}
+.sticky-col td[data-match=true]{background:#def7ef}.sticky-col td[data-match=false]{background:#ffe5da}
+.legend{display:flex;flex-wrap:wrap;gap:12px}
+#pred-result:empty{display:none}
+
+.signal-pair{display:flex;flex-wrap:wrap;gap:8px}.signal-pair button{min-width:76px}
+.chart canvas{height:178px}.notice{font-size:.9rem;color:var(--muted)}
+#pulse-chart{height:200px}.panel:has(.inputs-top){align-content:start}
+
+
+
+
+
+.coils{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.coil{background:white;border:1px solid var(--line);border-radius:7px;text-align:center;padding:5px 1px;font:700 .85rem ui-monospace,monospace}.coil[data-on=true]{color:#006150;background:#d7f5ec;border-color:#48a693}
+.stages{margin:0;padding-left:1.3em}.stages li{margin-bottom:5px}.status-pass{color:#75f6cd}.status-fail{color:#ffd58f}
+</style>
+</head>
+<body>
+<header class="hero"><div class="shell"><div class="brand">LABDigital / สัปดาห์ที่ 15</div><div class="hero-grid">
+  <div><h1>Top-Down Digital System Design</h1><p>แบ่งงานเป็นโมดูล ทดลองตัวขับสเต็ปเปอร์มอเตอร์ และไล่ตรวจสัญญาณเพื่อหาจุดผิดปกติ</p></div>
+  <div class="hero-note" aria-hidden="true"><code>Step ↑ → Up/Down Counter</code><code>Counter + Mode → Decoder</code><code>Decoder → cout3…cout0</code></div>
+</div></div></header>
+<main class="shell">
+<nav aria-label="หัวข้อ"><a href="#project">ออกแบบโครงงาน</a><a href="#motor">ตัวขับสเต็ปเปอร์</a><a href="#probe">ไล่ตรวจวงจร</a><a href="#quiz">แบบทดสอบ</a></nav>
+
+<section class="lab" id="project" aria-labelledby="project-title">
+  <h2 id="project-title"><span class="section-num">01</span>วางแผนโครงงานจากบนลงล่าง</h2>
+  <div class="grid">
+    <div class="panel stack">
+      <ol class="stages">
+        <li><strong>กำหนดขอบเขต</strong> ระบุอินพุต Step, Direction และ Mode รวมถึงเอาต์พุตขดลวด 4 บิต</li>
+        <li><strong>แบ่งย่อยปัญหา</strong> ให้ Counter ดูแลตำแหน่งในลำดับ และให้ Decoder แปลงสถานะเป็นบิตขดลวด</li>
+        <li><strong>สังเคราะห์และทดสอบโมดูล</strong> ตรวจการนับขึ้น–ลง การวนรอบ และลำดับของแต่ละโหมด</li>
+        <li><strong>บูรณาการระบบ</strong> ทดสอบว่าแต่ละขอบ Step ให้เอาต์พุตถูกต้องเมื่อประกอบโมดูลเข้าด้วยกัน</li>
+      </ol>
+    </div>
+    <div class="panel stack">
+      <h3>ทดสอบ Counter และ Decoder ร่วมกัน</h3>
+      <div class="inline"><button type="button" class="primary" id="run-suite">ทดสอบครบทุกสถานะและทิศทาง</button></div>
+      <output id="suite-result" class="readout" aria-live="polite">กดทดสอบเพื่อดูผล</output>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="motor" aria-labelledby="motor-title">
+  <h2 id="motor-title"><span class="section-num">02</span>ตัวขับสเต็ปเปอร์มอเตอร์จำลอง</h2>
+  <p class="intro">เลือกโหมดและทิศทาง แล้วสลับระดับ Step เพื่อสังเกตว่า Counter รับเฉพาะขอบขาขึ้นและ Decoder เปลี่ยนเอาต์พุตตามสถานะ</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="drive-mode">โหมดขับ</label><select id="drive-mode"><option value="full">Full-step · เปิด 2 ขด</option><option value="wave">Wave-drive · เปิด 1 ขด</option><option value="half">Half-step · สลับ 1 และ 2 ขด</option></select></div>
+      <div class="inline"><button id="direction" type="button" class="control" aria-label="เลือกนับลง" aria-pressed="false">Direction = 0 · ขึ้น</button><button id="step" type="button" class="control" aria-label="ระดับ Step สูง" aria-pressed="false">Step = 0</button><button id="pulse" type="button" class="primary">ส่ง 1 พัลส์</button><button id="motor-reset" type="button" class="control">รีเซ็ตตำแหน่ง</button></div>
+      <div id="coils" class="coils" aria-label="เอาต์พุตขดลวดสี่บิต"></div>
+      <output id="motor-result" class="readout" aria-live="polite"></output>
+      <p class="hint">ตัวอย่างใช้มุม 15° ต่อ Full-step/Wave-drive และ 7.5° ต่อ Half-step ตามสไลด์ เมื่อเปลี่ยนโหมด เครื่องจำลองเริ่มนับตำแหน่งใหม่</p>
+    </div>
+    <div class="panel stack"><h3>ลำดับสถานะและบิตขดลวด</h3><div class="table-wrap"><table aria-label="ลำดับสถานะของตัวขับ"><thead><tr><th>สถานะ Counter</th><th>cout3…cout0</th><th>ขดลวดที่เปิด</th></tr></thead><tbody id="motor-table"></tbody></table></div><p class="hint">บิตในใบงานใช้ Active HIGH และอ้างถึงสัญญาณควบคุมจาก Decoder ในแบบจำลอง</p></div>
+  </div>
+</section>
+
+<section class="lab" id="probe" aria-labelledby="probe-title">
+  <h2 id="probe-title"><span class="section-num">03</span>ใช้ Logic Probe ไล่หาความผิดปกติ</h2>
+  <p class="intro">เลือกกรณีที่ซ่อนจุดผิดปกติ วัดที่เอาต์พุตก่อนแล้วไล่ย้อนกลับไปยังขาอินพุตและต้นทาง เทียบค่าที่วัดกับค่าที่คาดจากวงจร</p>
+  <div class="grid">
+    <div class="panel stack">
+      <div class="field"><label for="probe-case">กรณีทดลอง</label><select id="probe-case"><option value="open">กรณี A · เกต AND</option><option value="wire">กรณี B · เกต NOR</option><option value="load">กรณี C · เกต AND</option><option value="normal">กรณี D · เกต NOR</option></select></div>
+      <div class="inline" id="probe-nodes" role="group" aria-label="จุดวัดในวงจร"></div>
+      <output id="probe-result" class="readout" aria-live="polite"></output>
+      <p class="hint">AND ให้ HIGH เมื่ออินพุตทั้งคู่ HIGH ส่วน NOR ให้ HIGH เมื่ออินพุตทั้งคู่ LOW ค่าที่จุดใดจุดหนึ่งเพียงจุดเดียวอาจยังไม่พอจะระบุสาเหตุจริง</p>
+    </div>
+    <div class="panel stack">
+      <div class="table-wrap"><table aria-label="บันทึกการวัด"><thead><tr><th>จุดวัด</th><th>ค่าที่คาด</th><th>ค่า Probe</th></tr></thead><tbody id="probe-table"></tbody></table></div>
+      <div class="field"><label for="diagnosis">เลือกข้อสรุปที่ตรงกับหลักฐาน</label><select id="diagnosis"><option value="">เลือกข้อสรุป</option><option value="wire">สัญญาณที่ขา B ไม่ตรงกับต้นทาง</option><option value="open">เส้นทาง A มีสัญญาณไม่แน่นอน</option><option value="load">อินพุตถูกแต่เอาต์พุตไม่แน่นอน</option><option value="normal">ทุกจุดที่วัดตรงตามที่คาด</option></select></div>
+      <div class="inline"><button type="button" class="control" id="check-diagnosis">ตรวจข้อสรุป</button></div>
+      <output id="diagnosis-result" class="readout" aria-live="polite"></output>
+    </div>
+  </div>
+</section>
+
+<form id="quiz">
+  <section class="lab" aria-labelledby="quiz-title"><h2 id="quiz-title">แบบทดสอบท้ายบท</h2><div class="grid" id="questions"></div></section>
+  <section class="lab result" aria-label="ผลตรวจแบบทดสอบ"><div class="inline"><button type="submit" class="primary">ตรวจคำตอบ</button><button type="reset" class="control">ล้างคำตอบ</button></div><output id="score" class="score" role="status">คะแนนยังไม่ถูกคำนวณ</output></section>
+</form>
+<footer>อ้างอิงสไลด์สัปดาห์ที่ 15 การจัดการโครงงานขนาดเล็กและการออกแบบระบบดิจิทัล</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const make=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const option=(value,text)=>Object.assign(make('option',text),{value});
+function row(values,active=false){
+  const element=make('tr');element.dataset.active=String(active);
+  element.append(...values.map(value=>make('td',value)));return element;
+}
+const ring=['1000','1010','0010','0110','0100','0101','0001','1001'];
+const modes={
+  wave:{spacing:15,words:ring.filter((_,i)=>i%2===0)},
+  full:{spacing:15,words:ring.filter((_,i)=>i%2===1)},
+  half:{spacing:7.5,words:ring},
+};
+function countEdge(index,length,direction,before,after){
+  if(before!==0||after!==1)return index;
+  return (index+(direction?-1:1)+length)%length;
+}
+function coilsFor(mode,state){return modes[mode].words[state];}
+const countHigh=word=>[...word].filter(bit=>bit==='1').length;
+let motorIndex=0, direction=0, step=0, pulses=0, angle=0;
+let motorNote='เริ่มต้น';
+function motorChange(nextStep){
+  const mode=byId('drive-mode').value,drive=modes[mode];
+  motorIndex=countEdge(motorIndex,drive.words.length,direction,step,nextStep);
+  if(!step&&nextStep){pulses++;angle+=(direction?-1:1)*drive.spacing;}
+  motorNote=nextStep?'Step ↑ · Counter เปลี่ยนสถานะ':'Step ↓ · Counter เก็บสถานะ';
+  step=nextStep;
+}
+function renderMotor(){
+  const mode=byId('drive-mode').value,drive=modes[mode];
+  const logic=coilsFor(mode,motorIndex);
+  byId('direction').textContent='Direction = '+direction+' · '+(direction?'ลง':'ขึ้น');
+  byId('direction').setAttribute('aria-pressed',String(Boolean(direction)));
+  byId('step').textContent='Step = '+step;
+  byId('step').setAttribute('aria-pressed',String(Boolean(step)));
+  byId('coils').replaceChildren(...[...logic].map((bit,i)=>{
+    const item=make('span','cout'+(3-i)+' = '+bit);item.className='coil';item.dataset.on=String(bit==='1');return item;
+  }));
+  byId('motor-result').replaceChildren(
+    make('code','Counter = '+motorIndex+' · cout3…cout0 = '+logic),
+    make('span',motorNote+' · รับขอบขาขึ้น '+pulses+' ครั้ง · มุมสะสม '+angle+'°'),
+  );
+  byId('motor-table').replaceChildren(...drive.words.map((word,i)=>row([i,word,countHigh(word)],i===motorIndex)));
+}
+function resetMotor(){
+  motorIndex=0;step=0;pulses=0;angle=0;motorNote='เริ่มต้น';renderMotor();
+}
+byId('direction').addEventListener('click',()=>{direction^=1;motorNote='เปลี่ยนทิศทาง รอขอบขาขึ้น';renderMotor();});
+byId('step').addEventListener('click',()=>{motorChange(1-step);renderMotor();});
+byId('pulse').addEventListener('click',()=>{
+  if(step)motorChange(0);
+  motorChange(1);motorChange(0);
+  motorNote='ส่งพัลส์ครบหนึ่งรอบ';renderMotor();
+});
+for(const id of ['drive-mode','motor-reset'])byId(id).addEventListener(id==='drive-mode'?'change':'click',resetMotor);
+const expected={
+  full:['1010','0110','0101','1001'],
+  wave:['1000','0010','0100','0001'],
+  half:['1000','1010','0010','0110','0100','0101','0001','1001'],
+};
+function verifyDrive(){
+  let stateOK=0,decoderOK=0,integrationOK=0,stateTotal=0,decoderTotal=0,integrationTotal=0;
+  for(const [mode,words] of Object.entries(expected)){
+    for(const [index,word] of words.entries()){
+      decoderTotal++;
+      if(coilsFor(mode,index)===word)decoderOK++;
+      for(const direction of [0,1]){
+        const next=direction?(index===0?words.length-1:index-1):(index===words.length-1?0:index+1);
+        stateTotal+=2;integrationTotal++;
+        const after=countEdge(index,words.length,direction,0,1);
+        if(after===next)stateOK++;
+        if(countEdge(index,words.length,direction,1,0)===index)stateOK++;
+        if(coilsFor(mode,after)===words[next])integrationOK++;
+      }
+    }
+  }
+  return {stateOK,decoderOK,integrationOK,stateTotal,decoderTotal,integrationTotal};
+}
+byId('run-suite').addEventListener('click',()=>{
+  const r=verifyDrive();
+  const all=r.stateOK===r.stateTotal&&r.decoderOK===r.decoderTotal&&r.integrationOK===r.integrationTotal;
+  const headline=make('strong',all?'ผลตรงกับตารางอ้างอิงทุกกรณี':'มีผลที่ต่างจากตารางอ้างอิง');
+  headline.className=all?'status-pass':'status-fail';
+  byId('suite-result').replaceChildren(headline,make('span','Counter '+r.stateOK+'/'+r.stateTotal+' · Decoder '+r.decoderOK+'/'+r.decoderTotal+' · รวมโมดูล '+r.integrationOK+'/'+r.integrationTotal));
+});
+
+const probePoints=['เอาต์พุต Y','ขาเกต A','ขาเกต B','ต้นทาง A','ต้นทาง B','VCC','GND'];
+const high='HIGH',low='LOW',unknown='X';
+const probeCases={
+  open:{expected:[high,high,high,high,high,high,low],actual:[unknown,unknown,high,high,high,high,low],required:[0,1,3],detail:'ต้นทาง A เป็น HIGH แต่ขา A เป็น X จึงควรตรวจความต่อเนื่องระหว่างสองจุด เช่น สายหลุดหรือขาไอซีไม่สัมผัส'},
+  wire:{expected:[high,low,low,low,low,high,low],actual:[low,low,high,low,low,high,low],required:[0,2,4],detail:'ต้นทาง B เป็น LOW แต่ขา B เป็น HIGH จึงควรไล่สาย B และตรวจว่าต่อผิดจุดหรือไม่'},
+  load:{expected:[high,high,high,high,high,high,low],actual:[unknown,high,high,high,high,high,low],required:[0,1,2,5,6],detail:'อินพุตและแหล่งจ่ายตรงตามตัวอย่าง แต่ Y เป็น X จึงควรตรวจภาระโหลด การลัดวงจรบริเวณเอาต์พุต และตัวเกตเพิ่มเติม'},
+  normal:{expected:[high,low,low,low,low,high,low],actual:[high,low,low,low,low,high,low],required:[0,1,2,3,4,5,6],detail:'ทุกจุดที่วัดตรงกับที่คาดภายใต้ชุดอินพุตนี้'},
+};
+let measured=new Set();
+const currentCase=()=>probeCases[byId('probe-case').value];
+function renderProbe(){
+  const item=currentCase();
+  byId('probe-table').replaceChildren(...probePoints.map((label,i)=>row([label,item.expected[i],measured.has(i)?item.actual[i]:'ยังไม่ได้วัด'],measured.has(i)&&item.actual[i]!==item.expected[i])));
+}
+for(const [i,label] of probePoints.entries()){
+  const button=make('button',label);button.type='button';button.className='control';
+  button.addEventListener('click',()=>{
+    measured.add(i);
+    byId('probe-result').textContent=label+' · '+currentCase().actual[i]+' · คาด '+currentCase().expected[i];
+    renderProbe();
+  });
+  byId('probe-nodes').append(button);
+}
+function resetProbe(){
+  measured.clear();byId('diagnosis').value='';
+  byId('probe-result').textContent='เริ่มจากวัด Y แล้วเลือกจุดถัดไป';
+  byId('diagnosis-result').textContent='วัดจุดที่เกี่ยวข้องก่อนเลือกข้อสรุป';
+  renderProbe();
+}
+byId('probe-case').addEventListener('change',resetProbe);
+byId('check-diagnosis').addEventListener('click',()=>{
+  const output=byId('diagnosis-result');
+  const selected=byId('diagnosis').value, item=currentCase();
+  const remaining=item.required.filter(i=>!measured.has(i));
+  output.textContent=!selected?'เลือกข้อสรุปก่อน':remaining.length?'ยังต้องวัด '+remaining.map(i=>probePoints[i]).join(', '):
+    selected===byId('probe-case').value?'สอดคล้องกับผลวัด · '+item.detail:'ยังไม่สอดคล้อง ลองเทียบค่าที่ต้นทาง ขาเกต และเอาต์พุตอีกครั้ง';
+});
+
+const questions=[
+  ['ขั้นตอนแรกของการจัดการโครงงานนี้คือข้อใด',['กำหนดขอบเขต อินพุต เอาต์พุต และเกณฑ์สำเร็จ','บัดกรีทุกโมดูลเข้าด้วยกัน','เดาความผิดปกติจากเอาต์พุต'],0,'กำหนดพฤติกรรมที่ต้องการก่อนแบ่งโมดูล'],
+  ['เมื่อต้องแบ่งโครงงานตัวขับสเต็ปเปอร์ โมดูลใดควรเก็บตำแหน่งในลำดับ',['Logic Probe','Counter','Decoder'],1,'แยกการเก็บสถานะออกจากการแปลงสถานะเป็นเอาต์พุต'],
+  ['Decoder ในโครงงานทำหน้าที่อะไร',['นับจำนวนขอบ Clock โดยตรง','จ่ายกำลังให้มอเตอร์','แปลงสถานะ Counter และโหมดเป็นบิตควบคุมขดลวด'],2,'ดูทางเดินของสัญญาณหลัง Counter'],
+  ['ถ้า Step เปลี่ยนจาก 1 เป็น 0 Counter ในแบบจำลองจะทำอย่างไร',['นับขึ้นเสมอ','เก็บสถานะเดิม','ย้อนกลับศูนย์'],1,'Counter ในใบงานรับขอบขาขึ้น'],
+  ['Wave-drive เปิดขดลวดกี่ขดต่อสถานะ',['1','2','4'],0,'เปรียบเทียบจำนวนบิต 1 ในตาราง'],
+  ['Full-step ตามตัวอย่างในสไลด์เปิดขดลวดกี่ขดในแต่ละขั้น',['1','2','สลับ 1 และ 2'],1,'ตัวอย่างเอาต์พุต 1010 มีบิต 1 สองตำแหน่ง'],
+  ['ในตัวอย่างที่ Full-step = 15° ต่อขั้น Half-step มีขนาดเท่าไร',['3.75°','7.5°','30°'],1,'Half-step แทรกสถานะเพิ่มระหว่างขั้นเต็ม'],
+  ['ถ้า Counter อยู่สถานะ 0 ในโหมดที่มี 4 สถานะ แล้วรับ Step ↑ ขณะ Direction = 1 จะไปที่ใด',['0','1','3'],2,'นับลงจากศูนย์แล้ววนไปสถานะสุดท้าย'],
+  ['หลังประกอบโมดูลที่ทดสอบแยกแล้ว ควรทำอะไร',['ทดสอบการทำงานร่วมกันของระบบ','หยุดทันทีเพราะโมดูลผ่านแล้ว','เปลี่ยนทุกอินพุตเป็น HIGH'],0,'จุดเชื่อมโมดูลยังต้องตรวจทั้งทิศทางและลำดับสัญญาณ'],
+  ['ถ้า AND สองอินพุตให้ HIGH อินพุตต้องเป็นอะไร',['00','01','11'],2,'HIGH เป็นสถานะที่ต้องอาศัยอินพุต HIGH ครบทั้งคู่'],
+  ['ถ้า NOR สองอินพุตให้ HIGH อินพุตต้องเป็นอะไร',['00','10','11'],0,'NOR จะเป็น HIGH เมื่อไม่มีอินพุต HIGH'],
+  ['เมื่อ Y ผิด ควรไล่ตรวจทิศทางใดในวงจร',['เริ่มจากอุปกรณ์ที่ห่างที่สุดเสมอ','จาก Y ไปขาเกตที่ขับ แล้วไล่ไปยังต้นทาง','เปลี่ยนค่า Y จนผ่านโดยไม่วัด'],1,'ย้อนจากจุดที่พบความผิดปกติไปตามทางเดินสัญญาณ'],
+  ['ถ้าต้นทาง A เป็น HIGH แต่ที่ขาเกต A เป็น X ควรตรวจส่วนใดก่อน',['ความต่อเนื่องและจุดสัมผัสระหว่างสองตำแหน่ง','ค่าของตารางนับเต็มรอบ','จำนวนโหมดขับมอเตอร์'],0,'ความผิดปกติเริ่มปรากฏหลังสัญญาณออกจากต้นทาง'],
+  ['ถ้าขาอินพุตเกตถูก แต่ Y ไม่แน่นอน ควรพิจารณาข้อใด',['ผลจากเอาต์พุตโหลด การลัดวงจรบริเวณ Y หรือเกต','ต้องเป็นสาเหตุจากทิศทางหมุนเสมอ','สรุปว่าวงจรปกติทันที'],0,'ตรวจเอาต์พุต แหล่งจ่าย และสภาพทางกายภาพตามหลักฐาน'],
+  ['เหตุใดจึงควรตรวจ VCC และ GND ที่ขาไอซีจริง',['เพื่อยืนยันว่าไฟและกราวด์ถึงตัวไอซี','เพื่อเปลี่ยน Half-step เป็น Full-step','เพื่อให้ไม่ต้องตรวจอินพุตอีก'],0,'แหล่งจ่ายอาจต่อถึงบอร์ดแต่ยังไม่ถึงขาไอซี'],
+];
+const fields=questions.map(([text,choices],i)=>{
+  const id='q'+(i+1),input=make('select');
+  input.id=id;input.replaceChildren(option('','เลือกคำตอบ'),...choices.map((item,j)=>option(String(j),item)));
+  const label=make('label',(i+1)+'. '+text);label.htmlFor=id;
+  const feedback=make('span');feedback.id=id+'-feedback';feedback.className='feedback';
+  input.setAttribute('aria-describedby',feedback.id);
+  const box=make('div');box.className='field';box.append(label,input,feedback);byId('questions').append(box);
+  return {input,feedback};
+});
+byId('quiz').addEventListener('submit',submission=>{
+  submission.preventDefault();
+  let score=0,missing=0;
+  for (const [i,{input,feedback}] of fields.entries()){
+    const correct=input.value===String(questions[i][2]);
+    score+=Number(correct);missing+=Number(input.value==='');
+    feedback.dataset.state=correct?'correct':'wrong';
+    feedback.textContent=correct?'ถูกต้อง':input.value===''?'กรุณาเลือกคำตอบ':'ลองอีกครั้ง — '+questions[i][3];
+  }
+  byId('score').textContent='คะแนน '+score+' / '+questions.length+(missing?' · ยังตอบไม่ครบ '+missing+' ข้อ':'');
+});
+byId('quiz').addEventListener('change',change=>{
+  const field=fields.find(({input})=>input===change.target);
+  if (!field)return;
+  field.feedback.textContent='';
+  byId('score').textContent='กดตรวจคำตอบเพื่ออัปเดตคะแนน';
+});
+byId('quiz').addEventListener('reset',()=>{
+  fields.forEach(({feedback})=>{feedback.textContent='';});
+  byId('score').textContent='คะแนนยังไม่ถูกคำนวณ';
+});
+renderMotor();
+resetProbe();
+</script>
+</body>
+</html>
