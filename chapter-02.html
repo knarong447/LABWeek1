@@ -18,9 +18,17 @@ table{width:100%;border-collapse:collapse;text-align:center;margin-top:8px}th,td
 .sim-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.sim-fields label{font-size:.9rem}
 .readout{background:var(--navy);color:#dae9f3;border-radius:8px;padding:11px;margin-top:10px;display:grid;gap:4px;font-size:.9rem;overflow-wrap:anywhere}.readout code{color:var(--mint);font-size:1em}.bit-register{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:7px 0 12px}.bit-register button,.bit-register span{padding:3px 0;text-align:center;font:700 .92rem/1.45 ui-monospace,monospace}#parity-bits button:first-child{border:2px solid var(--teal)}.bit-register span{border:1px solid var(--line);border-radius:5px;background:white}code{font-family:ui-monospace,monospace}.space-top{margin-top:12px}.gate-lines{margin:0}.gate-lines td{padding:4px}.table-wrap{overflow-x:auto}
 @media(max-width:420px){.sim-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+html {scroll-padding-top:4rem}
+.lab-course-bar {position:sticky;top:0;z-index:20;background:#101d31;border-bottom:1px solid #39516a}
+.lab-course-bar-inner {width:min(1120px,calc(100% - 24px));margin-inline:auto;padding:5px 0}
+.lab-course-home {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:5px 11px;background:#e0f5ee;color:#07564d;border:1px solid #8fd7c4;border-radius:8px;text-decoration:none;font-size:.94rem;font-weight:700}
+.lab-course-home:hover {background:#baf1df;color:#063c35}
+.lab-course-home:focus-visible {outline:3px solid #ffcd81;outline-offset:2px}
 </style>
 </head>
 <body>
+<div class="lab-course-bar"><div class="lab-course-bar-inner"><a class="lab-course-home" href="index.html"><span aria-hidden="true">←</span> กลับหน้ารวมบทเรียน</a></div></div>
 <header class="hero"><div class="shell">
 <div class="brand">LABDigital / บทที่ 2</div>
 <div class="hero-grid"><div><h1>Digital Logic Foundations</h1><p>แบบทดสอบจำลองเลขฐานสอง การเข้ารหัส รีจิสเตอร์ และเกตตรรกะ</p></div>

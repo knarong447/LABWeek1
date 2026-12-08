@@ -39,9 +39,17 @@ nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;tex
 .ram-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ram-grid .control{padding:5px 1px;font:700 .8rem/1.35 ui-monospace,monospace}.ram-grid small{display:block;font:12px ui-monospace,monospace}
 .signal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.signal-grid .control{padding-inline:4px}
 .status-pass{color:#75f6cd}.status-fail{color:#ffd58f}.flow-steps{margin:0;padding-left:1.4em}.flow-steps li{margin-bottom:6px}
+
+html {scroll-padding-top:4rem}
+.lab-course-bar {position:sticky;top:0;z-index:20;background:#101d31;border-bottom:1px solid #39516a}
+.lab-course-bar-inner {width:min(1120px,calc(100% - 24px));margin-inline:auto;padding:5px 0}
+.lab-course-home {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:5px 11px;background:#e0f5ee;color:#07564d;border:1px solid #8fd7c4;border-radius:8px;text-decoration:none;font-size:.94rem;font-weight:700}
+.lab-course-home:hover {background:#baf1df;color:#063c35}
+.lab-course-home:focus-visible {outline:3px solid #ffcd81;outline-offset:2px}
 </style>
 </head>
 <body>
+<div class="lab-course-bar"><div class="lab-course-bar-inner"><a class="lab-course-home" href="index.html"><span aria-hidden="true">←</span> กลับหน้ารวมบทเรียน</a></div></div>
 <header class="hero"><div class="shell"><div class="brand">LABDigital / สัปดาห์ที่ 14</div><div class="hero-grid">
   <div><h1>Digital Engineering Blueprint</h1><p>ทดลอง RAM 16 × 4 ให้ทำงานแบบ ROM แล้วเชื่อมตารางความจริงกับ PLA และการสร้างต้นแบบ FPGA</p></div>
   <div class="hero-note" aria-hidden="true"><code>CS̅ = 0 · WE̅ = 0 → Write</code><code>CS̅ = 0 · WE̅ = 1 → Read</code><code>Gray = B ⊕ (B &gt;&gt; 1)</code></div>
